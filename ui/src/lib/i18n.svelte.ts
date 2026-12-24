@@ -49,7 +49,7 @@ const it = {
 type Key = keyof typeof it
 const en: Record<Key, string> = {
   'nav.print': 'Print', 'nav.scan': 'Scan', 'nav.settings': 'Settings', 'nav.update': 'Settings, update available',
-  'st.searching': 'Looking for you', 'st.ready': 'Ready', 'st.printing': 'Printing', 'st.unreachable': 'Can’t reach it', 'st.attention': 'Needs attention',
+  'st.searching': 'Searching', 'st.ready': 'Ready', 'st.printing': 'Printing', 'st.unreachable': 'Can’t reach it', 'st.attention': 'Needs attention',
   'st.turn': 'Your turn', 'st.choose': 'Choose', 'st.none': 'No printer', 'st.sub.searching': 'Looking for printers on your home network', 'st.sub.choose': 'Which printer do you want to use?', 'st.sub.none': 'Let’s find it',
   'r.media-empty': 'Out of paper', 'r.media-jam': 'Paper jam', 'r.cover-open': 'Cover open', 'r.ink-empty': 'Out of ink', 'r.ink-low': 'Ink is running low',
   'r.media-low': 'Paper is low', 'r.waste-full': 'Ink absorber full', 'r.waste-low': 'Ink absorber almost full', 'r.tray-missing': 'Tray missing', 'r.output-full': 'Output blocked',

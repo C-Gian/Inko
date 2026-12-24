@@ -8,18 +8,34 @@ Aggiornato il 24 dicembre 2026.
 - Stato e problemi, Diagnostica con "Copia rapporto".
 - Interfaccia completa in italiano e inglese, scura e chiara. Tre giri di revisione delle schermate.
 - Scansione in rete, con WIA come riserva.
-- Installer, aggiornamento dalle Release, CI in `.github/workflows/inko.yml`.
+- Installer e Release: pubblicate da sole dalla CI (`.github/workflows/inko.yml`).
+- Aggiornamento provato davvero su Windows, da 1.0.0 a 1.0.1, con il pulsante dell'app. La prova si ripete a ogni nuova versione.
+
+## Misure su Windows (macchina della CI)
+
+| | |
+| --- | --- |
+| Installer | 8,1 MB |
+| Spazio occupato | 18 MB |
+| Avvio | da 0,5 a 1,2 secondi |
+| Primissimo avvio | da 7 a 15 secondi: Windows prepara il motore web |
+| Memoria | 5,5 MB l'app, circa 100 MB la finestra web |
 
 ## In corso
 
-- Pubblicazione della 1.0.0 e prova dell’aggiornamento con la 1.0.1.
+Niente.
 
 ## Prossimo passo
 
-1. 1.0.0 pubblicata.
-2. 1.0.1 e 1.0.2: la CI prova ogni volta l’aggiornamento vero dalla versione precedente.
-3. Prova a casa con la Canon ([PROVA-A-CASA.md](PROVA-A-CASA.md)): può farla solo il proprietario.
+Prova a casa con la Canon ([PROVA-A-CASA.md](PROVA-A-CASA.md)). Può farla solo il proprietario: con il rapporto della Diagnostica si correggono i problemi reali.
 
 ## Provato solo in simulazione
 
-Stampa e scansione su una multifunzione vera, in particolare la Canon TS3752i. Il simulatore (`crates/inko-sim`) e la stampante virtuale di CUPS non dicono nulla su come una stampante reale interpreta margini, carta e colori.
+- Stampa in rete e scansione: con il simulatore `crates/inko-sim` e, per la stampa, con la stampante virtuale di CUPS. Non dicono nulla su come una stampante reale tratta margini, carta e colori.
+- Stampanti installate in Windows: con "Microsoft Print to PDF" e un driver PCL generico, senza una stampante collegata.
+
+## Mai provato
+
+- Scansione con WIA: nella CI non c'è uno scanner.
+- Conversione con Microsoft Office: nella CI non c'è. Con LibreOffice è provata su Linux.
+- Windows 10: la CI usa Windows Server 2025, simile a Windows 11.
