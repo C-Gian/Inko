@@ -1,6 +1,6 @@
 # Il progetto grafico di Inko
 
-Schermate di progetto in `schermate/`, sorgenti in `canvas/`, schermate dell'app vera in `schermate/app/`. I valori che usa l'app stanno in un solo posto: [`ui/src/tokens.css`](../ui/src/tokens.css).
+Schermate di progetto in `schermate/`, sorgenti in `canvas/`, schermate dell'app vera in `schermate/app/` (con una stampante **simulata**, anche se porta il nome di una Canon). I valori che usa l'app stanno in un solo posto: [`ui/src/tokens.css`](../ui/src/tokens.css).
 
 ## L'idea
 

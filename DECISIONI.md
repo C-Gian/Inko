@@ -22,6 +22,8 @@ Le scelte fatte senza chiedere, e il perché.
 - **Stampanti di Windows** come riserva, tramite il suo sistema di stampa. Quelle finte (PDF, fax, OneNote) sono nascoste. Se una stampante c'è sia in rete sia in Windows si vede una volta sola e si usa la rete.
 - **Ricerca in rete** in tre modi insieme: funzioni di Windows, interrogazione diretta, e se non risponde nessuno un giro degli indirizzi della rete di casa.
 
+- **Invio con connessioni non bloccanti.** Con le scadenze normali, su Windows un invio fermo per carta finita poteva ripetere una parte dei dati e rovinare le pagine. Lo ha scoperto la CI su Windows; c'è una prova dedicata.
+
 ## Scansione
 
 - **Una sola passata**, alla qualità scelta, invece di anteprima e poi scansione. Il ritaglio si fa dopo ed è più veloce.
@@ -35,6 +37,12 @@ Le scelte fatte senza chiedere, e il perché.
 - **Nome fisso `Inko-setup.exe`,** così il collegamento all'ultima versione non cambia mai.
 - **Se la prova dell'aggiornamento fallisce** dopo la pubblicazione, la CI declassa la Release: chi ha già Inko non la riceve.
 - **Si pubblica solo da `main`,** e solo se il numero in `Cargo.toml` è nuovo. Le prove girano anche sui rami `claude/**`.
+
+## Prove
+
+- **La versione del compilatore è fissata** in `rust-toolchain.toml`: una regola nuova non deve far fallire la CI da sola.
+- **La prova su Windows guida la finestra vera** dell'app installata, con le funzioni di controllo di WebView2 attivate solo sulla macchina di prova.
+- **Le schermate della CI** sono anche nel registro, ridotte, per poterle guardare senza scaricare nulla.
 
 ## Interfaccia
 

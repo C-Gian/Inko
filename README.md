@@ -8,6 +8,8 @@ Stampare e scansionare, senza complicazioni. Apri Inko, vedi se la stampante è 
 
 ![Un documento pronto per la stampa](design/schermate/app/documento.png)
 
+<sub>Nell'immagine la stampante è simulata.</sub>
+
 ## Installazione
 
 1. Scarica `Inko-setup.exe` e aprilo.
