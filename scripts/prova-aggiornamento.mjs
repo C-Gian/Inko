@@ -2,7 +2,7 @@
 // e controlla che quella nuova parta da sola con le impostazioni di prima.
 // Uso: node scripts/prova-aggiornamento.mjs <installer precedente> <versione nuova>
 import { join } from 'node:path'
-import { check, close, desktop, install, installed, launch, OUT, running, sleep, until } from './windows.mjs'
+import { check, close, desktop, diagnose, install, installed, launch, OUT, running, sleep, toLog, until } from './windows.mjs'
 
 const [setup, wanted] = process.argv.slice(2)
 let app
@@ -51,10 +51,9 @@ try {
   await close(app)
 } catch (e) {
   await app?.page.screenshot({ path: join(OUT, 'errore-aggiornamento.png') }).catch(() => {})
-  try {
-    desktop('errore-aggiornamento-desktop.png')
-  } catch {}
+  diagnose()
   console.error(e)
   process.exitCode = 1
 }
+toLog()
 process.exit()

@@ -3,7 +3,7 @@
 import { spawn } from 'node:child_process'
 import { copyFileSync, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { check, close, desktop, EXE, HOME, install, launch, OUT, ps, sleep, until } from './windows.mjs'
+import { check, close, desktop, diagnose, EXE, HOME, install, launch, OUT, ps, sleep, toLog, until } from './windows.mjs'
 import { execFileSync } from 'node:child_process'
 
 const [setup, simExe] = process.argv.slice(2)
@@ -113,14 +113,13 @@ try {
     await app.call('report').then((r) => writeFileSync(join(OUT, 'rapporto-errore.txt'), r), () => {})
     await app.state().then((s) => console.log(JSON.stringify({ ...s, devices: s.devices.map((d) => ({ ...d, caps: !!d.caps })) }, null, 1)), () => {})
   }
-  try {
-    desktop('errore-desktop.png')
-  } catch {}
+  diagnose()
   console.error(e)
   process.exitCode = 1
 } finally {
   writeFileSync(join(OUT, 'misure.json'), JSON.stringify(report, null, 2))
   console.log(JSON.stringify(report, null, 2))
   sim.kill()
+  toLog()
 }
 process.exit()

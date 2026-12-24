@@ -1,6 +1,6 @@
 // Attrezzi comuni alle prove sull'app installata in Windows: si guida la finestra vera, non una copia.
 import { execFileSync, spawn } from 'node:child_process'
-import { existsSync, mkdirSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium } from 'playwright-core'
 
@@ -58,6 +58,34 @@ export async function close(app) {
     execFileSync('taskkill', ['/im', 'Inko.exe'])
   } catch {}
   await until('app chiusa', 20, () => !running())
+}
+
+/** Le schermate finiscono anche nel registro della CI, ridotte: così si guardano senza scaricare nulla. */
+export function toLog() {
+  if (!process.env.CI) return
+  for (const f of readdirSync(OUT).filter((f) => f.endsWith('.png'))) {
+    const b = ps(`Add-Type -AssemblyName System.Drawing; $i=[System.Drawing.Image]::FromFile('${join(OUT, f)}'); $c=[System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders()|?{$_.MimeType -eq 'image/jpeg'}; $p=New-Object System.Drawing.Imaging.EncoderParameters 1; $p.Param[0]=New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality),([long]62); $k=[math]::Min(1,900/$i.Width); $r=New-Object System.Drawing.Bitmap $i,([int]($i.Width*$k)),([int]($i.Height*$k)); $m=New-Object System.IO.MemoryStream; $r.Save($m,$c,$p); [Convert]::ToBase64String($m.ToArray())`)
+    console.log(`::group::${f}`)
+    for (let i = 0; i < b.length; i += 4000) console.log(`IMG ${f} ${b.slice(i, i + 4000)}`)
+    console.log('::endgroup::')
+  }
+}
+
+export function diagnose() {
+  const s = (c) => {
+    try {
+      console.log(ps(c))
+    } catch (e) {
+      console.log(String(e).slice(0, 500))
+    }
+  }
+  s(`Get-CimInstance Win32_Process | ?{$_.Name -match 'inko|webview2'} | %{ $_.Name + ' ' + $_.ProcessId + ' ' + $_.CommandLine }`)
+  s(`Get-ChildItem "$env:APPDATA\\it.inko.app","$env:LOCALAPPDATA\\it.inko.app" -Depth 1 | %{$_.FullName}`)
+  s(`Get-Content "$env:APPDATA\\it.inko.app\\*.log" -Tail 60`)
+  s(`Get-WinEvent -FilterHashtable @{LogName='Application';Level=1,2} -MaxEvents 5 | %{$_.TimeCreated.ToString() + ' ' + $_.Message}`)
+  try {
+    desktop('errore-desktop.png')
+  } catch {}
 }
 
 export function desktop(name) {
