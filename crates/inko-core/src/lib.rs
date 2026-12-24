@@ -13,9 +13,12 @@ pub mod mdns;
 pub mod pdfout;
 pub mod printer;
 pub mod raster;
+pub mod report;
+pub mod scan;
 pub mod spool;
 pub mod system;
 pub mod temp;
+pub mod update;
 pub mod wia;
 #[cfg(windows)]
 mod winprint;

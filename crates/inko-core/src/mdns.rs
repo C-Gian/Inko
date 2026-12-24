@@ -161,6 +161,11 @@ pub fn browse(time: Duration) -> Vec<Service> {
             socks.push(s);
         }
     }
+    // Chi risponde solo in multicast si sente sulla porta standard, condivisa con gli altri.
+    #[cfg(not(windows))]
+    if let Ok(s) = shared_socket() {
+        socks.push(s);
+    }
     let first = query(&SERVICES.map(|s| (s.to_string(), PTR)));
     let mut rec = Records::default();
     let start = Instant::now();
@@ -193,6 +198,20 @@ pub fn browse(time: Duration) -> Vec<Service> {
         }
     }
     services(&rec)
+}
+
+#[cfg(not(windows))]
+fn shared_socket() -> std::io::Result<UdpSocket> {
+    use socket2::{Domain, Protocol, Socket, Type};
+    let s = Socket::new(Domain::IPV4, Type::DGRAM, Some(Protocol::UDP))?;
+    s.set_reuse_address(true)?;
+    s.set_reuse_port(true)?;
+    s.set_nonblocking(true)?;
+    s.bind(&SocketAddr::from(([0, 0, 0, 0], 5353)).into())?;
+    for ip in local_ipv4() {
+        let _ = s.join_multicast_v4(&Ipv4Addr::new(224, 0, 0, 251), &ip);
+    }
+    Ok(s.into())
 }
 
 /// Domande di completamento per le istanze di cui manca ancora qualcosa.

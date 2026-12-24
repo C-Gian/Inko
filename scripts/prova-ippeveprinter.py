@@ -68,7 +68,7 @@ def run(n, case):
     d = f'{tmp}/{name}'; os.mkdir(d); port = 8900 + n
     fmt = 'image/pwg-raster'
     extra = ['-2'] if opt.get('sides') == 'auto' else []
-    p = subprocess.Popen(['ippeveprinter', '-r', 'off', '-k', '-d', d, '-n', 'localhost', '-p', str(port), '-f', fmt, '-s', '10,10', *extra, f'Prova {name}'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    p = subprocess.Popen(['ippeveprinter', '-k', '-d', d, '-n', 'localhost', '-p', str(port), '-f', fmt, '-s', '10,10', *extra, f'Prova {name}'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env={**os.environ, 'LD_PRELOAD': os.environ.get('IPPEVE_PRELOAD', '')})
     try:
         time.sleep(1)
         r = subprocess.run([f'{root}/target/debug/examples/stampa', f'127.0.0.1:{port}', f'{tmp}/{pdf}', json.dumps(opt)], capture_output=True, text=True, timeout=90)

@@ -9,13 +9,13 @@ license.workspace = true
 serde = { version = "1", features = ["derive", "rc"] }
 serde_json = "1"
 libloading = "0.8"
-image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+image = { version = "0.25", default-features = false, features = ["bmp", "jpeg", "png", "webp"] }
 kamadak-exif = "0.6"
 ab_glyph = "0.2"
 native-tls = "0.2"
 if-addrs = "0.13"
 roxmltree = "0.20"
-ureq = { version = "3", default-features = false, features = ["native-tls", "json"] }
+ureq = { version = "3", default-features = false, features = ["native-tls"] }
 sha2 = "0.10"
 encoding_rs = "0.8"
 
@@ -25,5 +25,9 @@ windows = { version = "0.61", features = [
   "Win32_NetworkManagement_Dns", "Win32_System_Threading", "Win32_Security",
 ] }
 
+[target.'cfg(not(windows))'.dependencies]
+socket2 = "0.5"
+
 [dev-dependencies]
 inko-sim = { path = "../inko-sim" }
+if-addrs = "0.13"
