@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- La "i" di Inko: il punto è una goccia, l'asta è un foglio con l'angolo piegato. -->
+  <rect x="40" y="40" width="944" height="944" rx="216" fill="#12151C"/>
+  <path d="M512 128c0 0-124 132-124 212a124 124 0 0 0 248 0C636 260 512 128 512 128Z" fill="#2CB8E6"/>
+  <path d="M388 536a16 16 0 0 1 16-16h216a16 16 0 0 1 16 16v228L520 880H404a16 16 0 0 1-16-16Z" fill="#F4F6F8"/>
+  <path d="M636 764 520 880V780a16 16 0 0 1 16-16Z" fill="#A9B4C2"/>
+</svg>

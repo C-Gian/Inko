@@ -1,0 +1,26 @@
+{
+  "name": "inko",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "npm install --no-audit --no-fund && node scripts/pdfium.mjs && tauri dev",
+    "dev:ui": "vite",
+    "build:ui": "vite build",
+    "build": "node scripts/pdfium.mjs && tauri build",
+    "check": "svelte-check --fail-on-warnings",
+    "ponte": "vite build --mode ponte --outDir ../dist-ponte && cargo run -p inko-dev",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/cli": "^2.13.1",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
+    "svelte": "^5.63.0",
+    "svelte-check": "^4.8.2",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

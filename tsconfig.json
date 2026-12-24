@@ -1,0 +1,7 @@
+{
+  "compilerOptions": {
+    "target": "ESNext", "module": "ESNext", "moduleResolution": "bundler", "strict": true, "skipLibCheck": true,
+    "types": ["vite/client", "svelte"], "verbatimModuleSyntax": true, "noEmit": true, "allowImportingTsExtensions": true
+  },
+  "include": ["ui/**/*.ts", "ui/**/*.svelte"]
+}

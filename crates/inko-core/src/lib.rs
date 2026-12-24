@@ -1,6 +1,7 @@
 //! Motore di Inko: trova stampanti e scanner, prepara i documenti, stampa e segue i lavori.
 //! Non sa nulla dell'interfaccia: espone uno stato e dei codici, che la UI traduce in parole.
 
+pub mod app;
 pub mod caps;
 pub mod doc;
 pub mod engine;

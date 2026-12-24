@@ -1,0 +1,231 @@
+/* Inko: solo inchiostro e carta. Gli unici colori sono i tre inchiostri, ognuno con un significato:
+   ciano = tutto bene, giallo = serve una mano, magenta = c'è un problema. */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --ground: #12151c;
+  --raised: #1b202a;
+  --line: #333c4a;
+  --text: #eef1f5;
+  --muted: #a3acba;
+  --paper: #f4f6f8;
+  --ink: #12151c;
+  --ink-muted: #4c5563;
+  --paper-line: #c9d0d8;
+  --slot: #06080b;
+  --slot-lip: #2a313d;
+  --cyan: #2cb8e6;
+  --yellow: #f5c518;
+  --magenta: #ff5c9e;
+  --on-cyan: #06202b;
+  --shade: rgb(4 6 9 / 0.62);
+}
+[data-theme='light'] {
+  color-scheme: light;
+  --ground: #e3e7ec;
+  --raised: #f4f6f8;
+  --line: #bcc4ce;
+  --text: #12151c;
+  --muted: #4c5563;
+  --paper: #ffffff;
+  --slot: #8e98a5;
+  --slot-lip: #c9d0d8;
+  --cyan: #00769e;
+  --yellow: #7a5b00;
+  --magenta: #b8155d;
+  --on-cyan: #ffffff;
+  --shade: rgb(40 48 60 / 0.42);
+}
+:root {
+  /* Sulla carta gli inchiostri sono sempre quelli scuri, in entrambi i temi. */
+  --paper-cyan: #00769e;
+  --paper-magenta: #b8155d;
+  --r-panel: 20px;
+  --ease: cubic-bezier(0.3, 0.7, 0.2, 1);
+  --edge: clamp(18px, 3.2vw, 32px);
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+body {
+  background: var(--ground);
+  color: var(--text);
+  font: 400 15px/1.45 'Bricolage Grotesque Variable', system-ui, sans-serif;
+  font-optical-sizing: auto;
+  -webkit-user-select: none;
+  user-select: none;
+  overflow: hidden;
+}
+#app {
+  height: 100%;
+}
+h1,
+h2,
+h3,
+p,
+ol,
+ul {
+  margin: 0;
+  padding: 0;
+}
+ol,
+ul {
+  list-style: none;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+  border: 0;
+  background: none;
+  padding: 0;
+}
+button:disabled {
+  cursor: default;
+}
+:focus-visible {
+  outline: 2.5px solid var(--cyan);
+  outline-offset: 3px;
+}
+.paper :focus-visible {
+  outline-color: var(--paper-cyan);
+}
+
+/* Pulsanti */
+.main {
+  background: var(--cyan);
+  color: var(--on-cyan);
+  border-radius: 28px;
+  height: 56px;
+  min-width: 170px;
+  padding: 0 32px;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  transition: background 0.16s, scale 0.12s var(--ease);
+}
+.main:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--cyan), white 14%);
+}
+.main:active:not(:disabled) {
+  scale: 0.975;
+}
+.main:disabled {
+  background: var(--raised);
+  color: var(--muted);
+}
+.ghost {
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  min-height: 44px;
+  padding: 0 20px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background 0.16s;
+}
+.ghost:hover:not(:disabled) {
+  background: var(--raised);
+}
+.ghost:disabled {
+  color: var(--muted);
+}
+.dark {
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 22px;
+  min-height: 44px;
+  padding: 0 22px;
+  font-weight: 500;
+  transition: background 0.16s;
+}
+.dark:hover {
+  background: #2c3442;
+}
+.round {
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  transition: background 0.16s;
+}
+.round:hover:not(:disabled) {
+  background: var(--raised);
+}
+.round:disabled {
+  opacity: 0.4;
+}
+.round.line {
+  border: 1px solid var(--line);
+}
+.link {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+/* La carta */
+.paper {
+  background: var(--paper);
+  color: var(--ink);
+  border-radius: 3px;
+}
+.paper p {
+  color: var(--ink-muted);
+}
+.paper h2 {
+  font-size: 27px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+.mute {
+  color: var(--muted);
+}
+.field {
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--ground);
+  color: var(--text);
+  padding: 0 14px;
+  width: 100%;
+  min-width: 0;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.field::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: 5px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

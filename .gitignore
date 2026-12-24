@@ -6,3 +6,4 @@ node_modules
 /src-tauri/resources/pdfium
 /test-output
 *.log
+/dist-ponte

@@ -1,0 +1,11 @@
+[package]
+name = "inko-dev"
+description = "Ponte di sviluppo: la vera interfaccia e il vero motore dentro un browser. Non fa parte dell'app."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+inko-core = { path = "../inko-core" }
+inko-sim = { path = "../inko-sim" }
+serde_json = "1"
