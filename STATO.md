@@ -12,11 +12,11 @@ Aggiornato il 24 dicembre 2026.
 
 ## In corso
 
-- CI su Windows: installazione, uso, misure, disinstallazione dell'app vera.
+- Pubblicazione della 1.0.0 e prova dell’aggiornamento con la 1.0.1.
 
 ## Prossimo passo
 
-1. CI verde sul ramo di lavoro, poi `main`: pubblica da sola la 1.0.0.
+1. `main` pubblica da sola la 1.0.0 (la CI sul ramo di lavoro è verde).
 2. Versione 1.0.1 in `Cargo.toml` e `NOVITA.md`: la CI prova l'aggiornamento vero da 1.0.0.
 3. Prova a casa con la Canon ([PROVA-A-CASA.md](PROVA-A-CASA.md)): può farla solo il proprietario.
 

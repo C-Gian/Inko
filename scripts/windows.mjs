@@ -67,7 +67,7 @@ export async function close(app) {
 export function toLog() {
   if (!process.env.CI) return
   for (const f of readdirSync(OUT).filter((f) => f.endsWith('.png'))) {
-    const b = ps(`Add-Type -AssemblyName System.Drawing; $i=[System.Drawing.Image]::FromFile('${join(OUT, f)}'); $c=[System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders()|?{$_.MimeType -eq 'image/jpeg'}; $p=New-Object System.Drawing.Imaging.EncoderParameters 1; $p.Param[0]=New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality),([long]62); $k=[math]::Min(1,900/$i.Width); $r=New-Object System.Drawing.Bitmap $i,([int]($i.Width*$k)),([int]($i.Height*$k)); $m=New-Object System.IO.MemoryStream; $r.Save($m,$c,$p); [Convert]::ToBase64String($m.ToArray())`)
+    const b = ps(`Add-Type -AssemblyName System.Drawing; $i=[System.Drawing.Image]::FromFile('${join(OUT, f)}'); $c=[System.Drawing.Imaging.ImageCodecInfo]::GetImageEncoders()|?{$_.MimeType -eq 'image/jpeg'}; $p=New-Object System.Drawing.Imaging.EncoderParameters 1; $p.Param[0]=New-Object System.Drawing.Imaging.EncoderParameter ([System.Drawing.Imaging.Encoder]::Quality),([long]62); $k=[math]::Min(1,900/$i.Width); $r=New-Object System.Drawing.Bitmap ([int]($i.Width*$k)),([int]($i.Height*$k)); $g=[System.Drawing.Graphics]::FromImage($r); $g.InterpolationMode='HighQualityBicubic'; $g.DrawImage($i,0,0,$r.Width,$r.Height); $m=New-Object System.IO.MemoryStream; $r.Save($m,$c,$p); [Convert]::ToBase64String($m.ToArray())`)
     console.log(`::group::${f}`)
     for (let i = 0; i < b.length; i += 4000) console.log(`IMG ${f} ${b.slice(i, i + 4000)}`)
     console.log('::endgroup::')

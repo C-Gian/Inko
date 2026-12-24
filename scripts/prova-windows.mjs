@@ -20,7 +20,7 @@ try {
   check(existsSync(join(HOME, 'pdfium', 'pdfium.dll')), 'motore PDF presente')
 
   app = await launch()
-  report.primo_avvio_ms = app.ms
+  report.primo_avvio_ms = { primo_disegno: app.paint, schermata_utilizzabile: app.ms }
   await app.page.screenshot({ path: join(OUT, '1-primo-avvio.png') })
   desktop('1-desktop.png')
   t = Date.now()
@@ -75,12 +75,13 @@ try {
   const letter = join(OUT, 'lettera.docx')
   copyFileSync(sample, letter)
   await app.page.getByRole('button', { name: 'Stampa', exact: true }).first().click()
-  const r = await app.call('open', { paths: [letter] }).then(() => 'aperto', (e) => e.code)
-  console.log(`--  documento Office senza Office: ${r}`)
+  const r = await app.page.evaluate((p) => window.__TAURI_INTERNALS__.invoke('inko', { cmd: 'open', args: { paths: [p] } }).then(() => 'aperto', (e) => e.code), letter)
+  check(r === 'needs-office', `documento Office senza Office: l’app lo riconosce (${r})`)
 
   await app.page.getByRole('button', { name: /Impostazioni/ }).click()
   await app.page.getByText('Chiaro').click()
   await app.page.getByRole('button', { name: 'Controlla aggiornamenti' }).click()
+  await sleep(300)
   await until('controllo aggiornamenti concluso', 40, async () => ['none', 'error', 'available'].includes((await app.state()).update.phase))
   console.log('--  aggiornamenti:', JSON.stringify((await app.state()).update))
   await app.page.screenshot({ path: join(OUT, '7-impostazioni.png') })

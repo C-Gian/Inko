@@ -46,6 +46,8 @@ pub struct Device {
     pub via_system: bool,
     version: (u8, u8),
     fails: u32,
+    /// Quante volte si è chiesto direttamente alla stampante se ha uno scanner.
+    scan_asked: u8,
     polling: bool,
     pub(crate) last_poll: Option<Instant>,
     seen: Instant,
@@ -55,7 +57,7 @@ impl Device {
     fn new(known: Known) -> Device {
         Device {
             via_system: known.endpoint.is_none() && known.system.is_some(),
-            known, caps: None, status: Status::of(StatusKind::Searching), bad_formats: vec![], version: (2, 0), fails: 0,
+            known, caps: None, status: Status::of(StatusKind::Searching), bad_formats: vec![], version: (2, 0), fails: 0, scan_asked: 0,
             polling: false, last_poll: None, seen: Instant::now(),
         }
     }
@@ -597,6 +599,8 @@ fn discovery(i: Arc<Inner>) {
         // Subito: la scansione degli indirizzi qui sotto dura secondi, e l'app può chiudersi nel frattempo.
         i.save();
 
+        find_scanners(&i);
+
         // Rete che blocca gli annunci, o indirizzo cambiato: si prova porta per porta.
         let lost = {
             let s = i.lock();
@@ -694,6 +698,24 @@ fn merge_services(i: &Inner, found: &[mdns::Service]) {
             }
         }
     });
+}
+
+/// Non tutte annunciano lo scanner, o l'annuncio si perde: alle stampanti trovate lo si chiede direttamente.
+fn find_scanners(i: &Inner) {
+    let ask: Vec<(String, Endpoint)> = i.lock().devices.iter_mut().filter(|d| d.known.scanner.is_none() && d.caps.is_some() && d.scan_asked < 3).filter_map(|d| {
+        let ep = d.known.endpoint.clone()?;
+        d.scan_asked += 1;
+        Some((d.known.id.clone(), ep))
+    }).collect();
+    for (id, ep) in ask {
+        let Some(sc) = crate::escl::probe(ep.ip, ep.port) else { continue };
+        i.update(|s| {
+            if let Some(d) = s.device_mut(&id).filter(|d| d.known.scanner.is_none() && d.known.endpoint.as_ref().is_some_and(|e| e.ip == ep.ip)) {
+                log::info("scanner trovato chiedendolo alla stampante");
+                d.known.scanner = Some(sc);
+            }
+        });
+    }
 }
 
 fn norm(s: &str) -> String {

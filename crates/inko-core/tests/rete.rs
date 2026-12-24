@@ -49,6 +49,17 @@ fn trovata_da_sola_e_ritrovata_se_cambia_indirizzo() {
 }
 
 #[test]
+fn scanner_non_annunciato() {
+    let Some(ip) = lan_ip() else { return eprintln!("nessuna rete: prova saltata") };
+    let uuid = format!("1e2d3c4b-0001-4000-8000-{:012x}", std::process::id());
+    let _s = Sim::start(Config { ip, announce: true, announce_scanner: false, uuid: uuid.clone(), ..Default::default() }).unwrap();
+    let e = engine(&dir("scanner"), true);
+    wait("scoperta", 20, || snap(&e)["devices"].as_array().unwrap().iter().any(|x| x["id"] == uuid.as_str()));
+    e.select(&uuid);
+    wait("scanner trovato lo stesso", 40, || snap(&e)["devices"].as_array().unwrap().iter().any(|x| x["id"] == uuid.as_str() && x["canScan"] == true));
+}
+
+#[test]
 fn indirizzi_sbagliati() {
     let e = engine(&dir("sbagliati"), false);
     let err = |a: &str| serde_json::to_value(e.add_by_address(a).unwrap_err()).unwrap();

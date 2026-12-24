@@ -31,6 +31,8 @@ pub struct Config {
     /// Come alcune stampanti molto semplici: solo Print-Job.
     pub create_job: bool,
     pub scanner: bool,
+    /// Con `false` lo scanner c'è ma non viene annunciato in rete.
+    pub announce_scanner: bool,
     /// Comunica le facciate completate.
     pub impressions: bool,
 }
@@ -47,7 +49,7 @@ impl Default for Config {
             announce: false,
             page_time: Duration::from_millis(30),
             create_job: true,
-            scanner: true,
+            announce_scanner: true, scanner: true,
             impressions: true,
         }
     }
@@ -199,7 +201,7 @@ fn announce(cfg: &Config, addr: SocketAddr) -> (mdns_sd::ServiceDaemon, Vec<Stri
     let scan = [("txtvers", "1"), ("rs", "eSCL"), ("ty", cfg.name.as_str()), ("UUID", cfg.uuid.as_str()), ("cs", "color,grayscale"), ("is", "platen")];
     let mut names = vec![];
     let mut kinds: Vec<(&str, &[(&str, &str)])> = vec![("_ipp._tcp.local.", &print)];
-    if cfg.scanner {
+    if cfg.scanner && cfg.announce_scanner {
         kinds.push(("_uscan._tcp.local.", &scan));
     }
     for (ty, props) in kinds {
