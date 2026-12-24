@@ -48,6 +48,16 @@ fn trovata_da_sola_e_ritrovata_se_cambia_indirizzo() {
     assert_eq!(snap(&e2)["selected"], uuid.as_str());
 }
 
+/// La domanda diretta, senza il servizio di Windows né la porta riservata: è la via più affidabile.
+#[test]
+fn risposte_dirette() {
+    let Some(ip) = lan_ip() else { return eprintln!("nessuna rete: prova saltata") };
+    let s = Sim::start(Config { ip, announce: true, name: "Simulatore Inko diretto".into(), ..Default::default() }).unwrap();
+    let found = inko_core::mdns::browse(Duration::from_millis(1500));
+    let mine: Vec<_> = found.iter().filter(|f| f.port == s.addr.port() && f.ips.contains(&ip)).map(|f| f.kind.as_str()).collect();
+    assert!(mine.contains(&"_ipp._tcp") && mine.contains(&"_uscan._tcp"), "{found:?}");
+}
+
 #[test]
 fn scanner_non_annunciato() {
     let Some(ip) = lan_ip() else { return eprintln!("nessuna rete: prova saltata") };

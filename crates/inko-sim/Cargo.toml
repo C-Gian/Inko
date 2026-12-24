@@ -8,6 +8,7 @@ license.workspace = true
 [dependencies]
 inko-core = { path = "../inko-core" }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+socket2 = { version = "0.5", features = ["all"] }
 mdns-sd = { version = "0.13", default-features = false }
 
 [lints]

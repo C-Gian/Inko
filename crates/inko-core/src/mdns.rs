@@ -158,6 +158,8 @@ pub fn browse(time: Duration) -> Vec<Service> {
         if let Ok(s) = UdpSocket::bind((ip, 0)) {
             let _ = s.set_nonblocking(true);
             let _ = s.set_multicast_ttl_v4(255);
+            // Senza questo, con una VPN o una macchina virtuale la domanda può uscire dalla scheda sbagliata.
+            let _ = socket2::SockRef::from(&s).set_multicast_if_v4(&ip);
             socks.push(s);
         }
     }
@@ -312,7 +314,7 @@ pub mod system {
             ips,
             txt,
         };
-        if !svc.ips.is_empty() && svc.port != 0 {
+        if svc.port != 0 {
             ctx.found.lock().unwrap_or_else(|e| e.into_inner()).1.push(svc);
         }
         DnsServiceFreeInstance(inst);
@@ -377,6 +379,14 @@ pub mod system {
             }
             all.append(&mut found.lock().unwrap_or_else(|e| e.into_inner()).1);
         }
+        // A volte Windows trova il servizio ma non dà l'indirizzo: lo si chiede con il nome.
+        all.retain_mut(|s| {
+            if s.ips.is_empty() {
+                use std::net::ToSocketAddrs;
+                s.ips = (s.host.trim_end_matches('.'), s.port).to_socket_addrs().map(|a| a.map(|a| a.ip()).filter(|i| i.is_ipv4()).collect()).unwrap_or_default();
+            }
+            !s.ips.is_empty()
+        });
         all
     }
 }

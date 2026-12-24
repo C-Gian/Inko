@@ -31,6 +31,7 @@ try {
     how = 'NON trovata da sola: aggiunta con l’indirizzo'
     await app.call('add', { address: `127.0.0.1:${PORT}` })
   }
+  console.log('--  registro:', (await app.call('report')).split('\n').filter((l) => /annunci|trovata|scanner/.test(l)).join(' | '))
   console.log(`--  stampante simulata ${how} (${((Date.now() - t) / 1000).toFixed(1)} s)`)
   report.scoperta = how
   console.log('--  dispositivi:', JSON.stringify((await app.state()).devices.map((d) => [d.name, d.network, d.status.kind])))

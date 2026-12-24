@@ -2,6 +2,11 @@
 
 Ogni versione ha qui le sue righe: finiscono nella Release e nella finestra di aggiornamento dell'app.
 
+## 1.0.2
+
+- Trova le stampanti in modo più affidabile, anche con VPN o più reti sul computer.
+- La Diagnostica dice quante stampanti hanno risposto alla ricerca.
+
 ## 1.0.1
 
 - Se la stampante si ferma, Inko dice subito il motivo preciso.

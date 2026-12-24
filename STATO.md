@@ -16,8 +16,8 @@ Aggiornato il 24 dicembre 2026.
 
 ## Prossimo passo
 
-1. `main` pubblica da sola la 1.0.0 (la CI sul ramo di lavoro è verde).
-2. Versione 1.0.1 in `Cargo.toml` e `NOVITA.md`: la CI prova l'aggiornamento vero da 1.0.0.
+1. 1.0.0 pubblicata.
+2. 1.0.1 e 1.0.2: la CI prova ogni volta l’aggiornamento vero dalla versione precedente.
 3. Prova a casa con la Canon ([PROVA-A-CASA.md](PROVA-A-CASA.md)): può farla solo il proprietario.
 
 ## Provato solo in simulazione

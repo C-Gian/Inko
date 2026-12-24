@@ -4,6 +4,7 @@
 //! e può rompersi a comando (carta finita, spenta, rete che cade, indirizzo che cambia).
 //! Non è inclusa nell'app installata e non riproduce il comportamento di alcun modello reale.
 
+mod diretto;
 mod decode;
 mod scan;
 
@@ -93,7 +94,7 @@ struct State {
 struct Shared {
     state: Mutex<State>,
     off: AtomicBool,
-    stop: AtomicBool,
+    stop: Arc<AtomicBool>,
 }
 
 impl Shared {
@@ -118,7 +119,7 @@ impl Sim {
                 reject_formats: vec![], scans: HashMap::new(), scan_busy: 1,
             }),
             off: AtomicBool::new(false),
-            stop: AtomicBool::new(false),
+            stop: Arc::new(AtomicBool::new(false)),
         });
         let s = shared.clone();
         std::thread::spawn(move || {
@@ -132,7 +133,7 @@ impl Sim {
                 });
             }
         });
-        let mdns = if cfg.announce { Some(announce(&cfg, addr)) } else { None };
+        let mdns = if cfg.announce { Some(announce(&cfg, addr, &shared.stop)) } else { None };
         Ok(Sim { addr, shared, mdns })
     }
 
@@ -190,7 +191,7 @@ impl Drop for Sim {
     }
 }
 
-fn announce(cfg: &Config, addr: SocketAddr) -> (mdns_sd::ServiceDaemon, Vec<String>) {
+fn announce(cfg: &Config, addr: SocketAddr, stop: &Arc<AtomicBool>) -> (mdns_sd::ServiceDaemon, Vec<String>) {
     let d = mdns_sd::ServiceDaemon::new().expect("mDNS");
     let host = format!("inko-sim-{}.local.", addr.port());
     let pdl = cfg.formats.join(",");
@@ -203,6 +204,15 @@ fn announce(cfg: &Config, addr: SocketAddr) -> (mdns_sd::ServiceDaemon, Vec<Stri
     let mut kinds: Vec<(&str, &[(&str, &str)])> = vec![("_ipp._tcp.local.", &print)];
     if cfg.scanner && cfg.announce_scanner {
         kinds.push(("_uscan._tcp.local.", &scan));
+    }
+    let card = diretto::Card {
+        name: cfg.name.clone(), host: host.trim_end_matches('.').into(), addr,
+        entries: kinds.iter().map(|(k, p)| diretto::Entry {
+            kind: k.trim_end_matches('.').into(), txt: p.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect(),
+        }).collect(),
+    };
+    if let Err(e) = diretto::start(card, stop.clone()) {
+        eprintln!("simulatore: risposte dirette non disponibili: {e}");
     }
     for (ty, props) in kinds {
         let mut info = if addr.ip().is_unspecified() {

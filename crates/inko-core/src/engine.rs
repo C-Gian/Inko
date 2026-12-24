@@ -581,6 +581,7 @@ fn poll(i: &Inner, id: &str) {
 fn discovery(i: Arc<Inner>) {
     let mut last_scan: Option<Instant> = None;
     let mut last_system: Option<Instant> = None;
+    let mut heard = (usize::MAX, usize::MAX);
     while !i.stop.load(Ordering::SeqCst) {
         let asked = i.search_now.swap(false, Ordering::SeqCst);
         let round = i.lock().searches;
@@ -593,8 +594,13 @@ fn discovery(i: Arc<Inner>) {
         let native = std::thread::spawn(move || mdns::system::browse(time));
         #[allow(unused_mut)]
         let mut found = mdns::browse(time);
+        let direct = found.len();
         #[cfg(windows)]
         found.extend(native.join().unwrap_or_default());
+        if heard != (direct, found.len() - direct) {
+            heard = (direct, found.len() - direct);
+            log::info(&format!("annunci in rete: {} diretti, {} dal sistema", heard.0, heard.1));
+        }
         merge_services(&i, &found);
         // Subito: la scansione degli indirizzi qui sotto dura secondi, e l'app può chiudersi nel frattempo.
         i.save();
