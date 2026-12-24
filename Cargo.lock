@@ -1780,6 +1780,7 @@ dependencies = [
  "image",
  "inko-sim",
  "kamadak-exif",
+ "libc",
  "libloading 0.8.9",
  "native-tls",
  "roxmltree",

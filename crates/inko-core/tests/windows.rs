@@ -51,9 +51,18 @@ fn spooler_verso_pdf() {
 #[test]
 fn stampante_installata() {
     let d = dir("installata");
-    let port = d.join("uscita.prn");
+    // Una stampante di rete vecchio stile: riceve i dati già pronti su una porta TCP. Qui dietro c'è la prova.
+    let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = l.local_addr().unwrap().port();
+    let got = std::sync::Arc::new(std::sync::Mutex::new(vec![]));
+    let sink = got.clone();
+    std::thread::spawn(move || for c in l.incoming().flatten() {
+        let mut b = vec![];
+        let _ = std::io::Read::read_to_end(&mut { c }, &mut b);
+        sink.lock().unwrap().extend(b);
+    });
     let name = "Inko prova PCL";
-    let setup = format!("$ErrorActionPreference='Stop'; Add-PrinterDriver -Name 'Microsoft PCL6 Class Driver'; Add-PrinterPort -Name '{}'; Add-Printer -Name '{name}' -DriverName 'Microsoft PCL6 Class Driver' -PortName '{}'", port.display(), port.display());
+    let setup = format!("$ErrorActionPreference='Stop'; Add-PrinterDriver -Name 'Microsoft PCL6 Class Driver'; Add-PrinterPort -Name 'InkoProva' -PrinterHostAddress 127.0.0.1 -PortNumber {port}; Add-Printer -Name '{name}' -DriverName 'Microsoft PCL6 Class Driver' -PortName 'InkoProva'");
     if !powershell(&setup) {
         return eprintln!("impossibile installare la stampante di prova: prova saltata");
     }
@@ -65,8 +74,8 @@ fn stampante_installata() {
     let j = e.print(pdf_doc(&d, 3), "x", Options::default()).unwrap();
     wait_phase(&e, j, "done", 60);
     assert_eq!(job(&e, j)["total"], 3);
-    wait("file di stampa", 20, || std::fs::read(&port).is_ok_and(|b| b.len() > 2000));
-    let b = std::fs::read(&port).unwrap();
+    wait("dati di stampa", 20, || got.lock().unwrap().len() > 2000);
+    let b = got.lock().unwrap().clone();
     assert!(b.windows(9).any(|w| w == b"HP-PCL XL"), "atteso PCL XL");
     assert!(powershell(&format!("Remove-Printer -Name '{name}'")));
 }

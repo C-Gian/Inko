@@ -6,6 +6,7 @@ import { chromium } from 'playwright-core'
 
 export const HOME = join(process.env.LOCALAPPDATA, 'Inko')
 export const EXE = join(HOME, 'Inko.exe')
+const PORT = 9222
 export const OUT = join(import.meta.dirname, '..', 'esiti')
 mkdirSync(OUT, { recursive: true })
 
@@ -28,6 +29,9 @@ export async function until(what, secs, f) {
 }
 
 export async function install(setup) {
+  // Permette alla prova di guidare la finestra. È un criterio di sistema, solo su questa macchina:
+  // la variabile d'ambiente equivalente è ignorata per i processi avviati da amministratore, come nella CI.
+  ps(`$k='HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments'; New-Item $k -Force | Out-Null; Set-ItemProperty $k -Name 'Inko.exe' -Value '--remote-debugging-port=${PORT}'`)
   execFileSync(setup, ['/S'], { timeout: 240000 })
   await until('app installata', 20, () => existsSync(EXE))
 }
@@ -37,9 +41,8 @@ export const installed = () => ps(`(Get-Item '${EXE}').VersionInfo.ProductVersio
 /** Avvia l'app e si collega alla sua finestra. `ms` va dall'avvio alla prima schermata visibile. */
 export async function launch(...args) {
   const t = performance.now()
-  const port = 9222
-  spawn(EXE, args, { detached: true, stdio: 'ignore', env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}` } }).unref()
-  const browser = await until('finestra raggiungibile', 60, () => chromium.connectOverCDP(`http://127.0.0.1:${port}`))
+  spawn(EXE, args, { detached: true, stdio: 'ignore' }).unref()
+  const browser = await until('finestra raggiungibile', 60, () => chromium.connectOverCDP(`http://127.0.0.1:${PORT}`))
   const page = await until('pagina', 30, () => browser.contexts()[0]?.pages()[0])
   await page.locator('h1').waitFor({ timeout: 30000 })
   const ms = Math.round(performance.now() - t)
@@ -81,7 +84,7 @@ export function diagnose() {
   }
   s(`Get-CimInstance Win32_Process | ?{$_.Name -match 'inko|webview2'} | %{ $_.Name + ' ' + $_.ProcessId + ' ' + $_.CommandLine }`)
   s(`Get-ChildItem "$env:APPDATA\\it.inko.app","$env:LOCALAPPDATA\\it.inko.app" -Depth 1 | %{$_.FullName}`)
-  s(`Get-Content "$env:APPDATA\\it.inko.app\\*.log" -Tail 60`)
+  s(`Get-Content "$env:APPDATA\\it.inko.app\\registro.txt" -Encoding UTF8 -Tail 60`)
   s(`Get-WinEvent -FilterHashtable @{LogName='Application';Level=1,2} -MaxEvents 5 | %{$_.TimeCreated.ToString() + ' ' + $_.Message}`)
   try {
     desktop('errore-desktop.png')

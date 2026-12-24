@@ -53,6 +53,64 @@ impl std::fmt::Display for HttpError {
     }
 }
 
+/// Connessione con attese brevi, per accorgersi presto di annullamenti e blocchi.
+///
+/// Non usa le scadenze del sistema: su Windows una scrittura scaduta a metà può aver già spedito una parte
+/// dei dati senza dire quanti, e riprovando la stampante li riceverebbe doppi. Con un socket non bloccante
+/// il conto è sempre esatto: o i byte sono stati accettati, o non è partito nulla.
+struct Paced(TcpStream);
+
+impl Paced {
+    fn new(s: TcpStream) -> io::Result<Paced> {
+        s.set_nonblocking(true)?;
+        Ok(Paced(s))
+    }
+
+    fn retry<T>(&self, write: bool, mut f: impl FnMut() -> io::Result<T>) -> io::Result<T> {
+        match f() {
+            Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
+                wait_ready(&self.0, write, TICK);
+                f()
+            }
+            r => r,
+        }
+    }
+}
+
+impl Read for Paced {
+    fn read(&mut self, b: &mut [u8]) -> io::Result<usize> {
+        self.retry(false, || (&self.0).read(b))
+    }
+}
+
+impl Write for Paced {
+    fn write(&mut self, b: &[u8]) -> io::Result<usize> {
+        self.retry(true, || (&self.0).write(b))
+    }
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+#[cfg(windows)]
+fn wait_ready(s: &TcpStream, write: bool, time: Duration) {
+    use std::os::windows::io::AsRawSocket;
+    use windows::Win32::Networking::WinSock::{WSAPoll, POLLRDNORM, POLLWRNORM, SOCKET, WSAPOLLFD};
+    let mut p = [WSAPOLLFD { fd: SOCKET(s.as_raw_socket() as usize), events: if write { POLLWRNORM } else { POLLRDNORM }, revents: Default::default() }];
+    if unsafe { WSAPoll(p.as_mut_ptr(), 1, time.as_millis() as i32) } < 0 {
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+#[cfg(not(windows))]
+fn wait_ready(s: &TcpStream, write: bool, time: Duration) {
+    use std::os::fd::AsRawFd;
+    let mut p = libc::pollfd { fd: s.as_raw_fd(), events: if write { libc::POLLOUT } else { libc::POLLIN }, revents: 0 };
+    if unsafe { libc::poll(&mut p, 1, time.as_millis() as i32) } < 0 {
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
 trait Stream: Read + Write + Send {}
 impl<T: Read + Write + Send> Stream for T {}
 
@@ -107,9 +165,7 @@ pub fn send(ep: &Endpoint, req: Request) -> Result<Response, HttpError> {
     let tcp = TcpStream::connect_timeout(&SocketAddr::new(ep.ip, ep.port), CONNECT_TIMEOUT.min(req.timeout))
         .map_err(|e| HttpError::Unreachable(e.to_string()))?;
     let _ = tcp.set_nodelay(true);
-    // Tempi brevi: servono per accorgersi presto di annullamenti e blocchi.
-    let _ = tcp.set_read_timeout(Some(if ep.tls { Duration::from_secs(8) } else { TICK }));
-    let _ = tcp.set_write_timeout(Some(if ep.tls { Duration::from_secs(8) } else { TICK }));
+    let tcp = Paced::new(tcp).map_err(|e| HttpError::Unreachable(e.to_string()))?;
     let mut s: Box<dyn Stream> = if ep.tls {
         // Le stampanti usano certificati autofirmati: in casa non c'è un'autorità che li garantisca.
         // AirPrint e Mopria fanno lo stesso. Non si inviano mai credenziali su questo canale.
@@ -118,13 +174,16 @@ pub fn send(ep: &Endpoint, req: Request) -> Result<Response, HttpError> {
             .danger_accept_invalid_hostnames(true)
             .build()
             .map_err(|e| HttpError::Unreachable(e.to_string()))?;
-        let keep = tcp.try_clone().ok();
-        let t = c.connect(&ep.ip.to_string(), tcp).map_err(|e| HttpError::Unreachable(e.to_string()))?;
-        if let Some(k) = keep {
-            let _ = k.set_read_timeout(Some(TICK));
-            let _ = k.set_write_timeout(Some(TICK));
+        let start = Instant::now();
+        let mut step = c.connect(&ep.ip.to_string(), tcp);
+        loop {
+            match step {
+                Ok(t) => break Box::new(t),
+                Err(native_tls::HandshakeError::WouldBlock(m)) if start.elapsed() < Duration::from_secs(8) && !(req.cancelled)() => step = m.handshake(),
+                Err(native_tls::HandshakeError::WouldBlock(_)) => return Err(HttpError::Unreachable("nessuna risposta in tempo".into())),
+                Err(native_tls::HandshakeError::Failure(e)) => return Err(HttpError::Unreachable(e.to_string())),
+            }
         }
-        Box::new(t)
     } else {
         Box::new(tcp)
     };
@@ -319,5 +378,38 @@ mod tests {
     fn corpo_troncato_e_un_errore() {
         let raw = b"HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\nciao";
         assert!(parse_response(&mut &raw[..], false).is_err());
+    }
+
+    /// La stampante smette di leggere più a lungo dell'attesa breve, più volte: deve arrivare tutto, una volta sola.
+    #[test]
+    fn nessun_byte_doppio_se_la_stampante_si_ferma() {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let addr = l.local_addr().unwrap();
+        let data: Vec<u8> = (0..24_000_000u32).map(|i| (i.wrapping_mul(2654435761) >> 24) as u8).collect();
+        let total = data.len();
+        let server = std::thread::spawn(move || {
+            let (mut c, _) = l.accept().unwrap();
+            let (mut got, mut buf, mut pause) = (vec![], vec![0; 65536], 0);
+            while got.windows(4).take(1000).position(|w| w == b"\r\n\r\n").is_none_or(|h| got.len() < h + 4 + total) {
+                if got.len() >= pause {
+                    std::thread::sleep(TICK * 5 / 2);
+                    pause += 6_000_000;
+                }
+                let n = c.read(&mut buf).unwrap();
+                assert!(n > 0);
+                got.extend(&buf[..n]);
+            }
+            c.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n").unwrap();
+            got
+        });
+        let ep = Endpoint { ip: addr.ip(), port: addr.port(), tls: false, path: "/".into() };
+        let mut stalls = 0;
+        let r = send(&ep, Request {
+            method: "POST", path: "/", content_type: "", head: b"", body: Some((&mut &data[..], total as u64)), timeout: Duration::from_secs(5),
+            cancelled: &|| false, progress: &mut |_| {}, on_stall: &mut |_| { stalls += 1; Stall::Wait },
+        }).unwrap();
+        assert_eq!(r.status, 200);
+        assert!(stalls > 0, "la prova non ha mai fermato l'invio");
+        assert!(server.join().unwrap().ends_with(&data), "dati alterati");
     }
 }

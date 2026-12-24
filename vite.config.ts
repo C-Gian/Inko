@@ -3,7 +3,7 @@ import { svelte } from '@sveltejs/vite-plugin-svelte'
 
 export default defineConfig({
   root: 'ui',
-  plugins: [svelte()],
+  plugins: [svelte({ configFile: false })],
   clearScreen: false,
   server: { port: 1420, strictPort: true },
   build: { outDir: '../dist', emptyOutDir: true, target: 'chrome105' },

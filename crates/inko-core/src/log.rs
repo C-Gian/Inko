@@ -1,12 +1,17 @@
-//! Registro breve in memoria per la schermata Diagnostica.
+//! Registro breve per la schermata Diagnostica. Resta su disco, così si vede anche cosa è successo
+//! prima di una chiusura improvvisa.
 //! Non deve mai contenere nomi di file, contenuti o indirizzi: chi scrive usa messaggi tecnici,
 //! e comunque ogni riga passa da `redact`.
 
 use std::collections::VecDeque;
+use std::fs::File;
+use std::io::Write;
+use std::path::Path;
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 static LOG: Mutex<VecDeque<String>> = Mutex::new(VecDeque::new());
+static FILE: Mutex<Option<File>> = Mutex::new(None);
 const MAX: usize = 400;
 
 fn add(level: &str, msg: &str) {
@@ -14,11 +19,44 @@ fn add(level: &str, msg: &str) {
     let line = format!("{:02}:{:02}:{:02}Z {level} {}", t / 3600 % 24, t / 60 % 60, t % 60, redact(msg));
     #[cfg(debug_assertions)]
     eprintln!("{line}");
+    if let Some(f) = &mut *FILE.lock().unwrap_or_else(|e| e.into_inner()) {
+        let _ = writeln!(f, "{line}");
+    }
     let mut l = LOG.lock().unwrap_or_else(|e| e.into_inner());
     if l.len() >= MAX {
         l.pop_front();
     }
     l.push_back(line);
+}
+
+/// Riprende le ultime righe della volta scorsa e da qui in poi scrive anche su disco.
+pub fn persist(path: &Path) {
+    let old = std::fs::read_to_string(path).unwrap_or_default();
+    let all: Vec<&str> = old.lines().collect();
+    let keep: VecDeque<String> = all[all.len().saturating_sub(MAX / 2)..].iter().map(|s| s.to_string()).collect();
+    if let Ok(mut f) = File::create(path) {
+        for l in &keep {
+            let _ = writeln!(f, "{l}");
+        }
+        *FILE.lock().unwrap_or_else(|e| e.into_inner()) = Some(f);
+        *LOG.lock().unwrap_or_else(|e| e.into_inner()) = keep;
+    }
+    std::panic::set_hook(Box::new(|p| {
+        let at = p.location().map(|l| format!("{}:{}", l.file().rsplit(['/', '\\']).next().unwrap_or(""), l.line())).unwrap_or_default();
+        warn(&format!("errore interno in {at}"));
+    }));
+}
+
+/// Data di oggi, UTC, dal numero di giorni dal 1970.
+pub fn today() -> String {
+    let z = (SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0) / 86400) as i64 + 719468;
+    let era = z / 146097;
+    let doe = z - era * 146097;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    format!("{}-{m:02}-{:02}", yoe + era * 400 + i64::from(m <= 2), doy - (153 * mp + 2) / 5 + 1)
 }
 
 pub fn info(m: &str) {
@@ -72,7 +110,13 @@ fn redact_word(w: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::redact;
+    use super::*;
+
+    #[test]
+    fn data_di_oggi() {
+        let t = today();
+        assert!(t.len() == 10 && t.starts_with("20"), "{t}");
+    }
 
     #[test]
     fn nasconde_i_dati_personali() {

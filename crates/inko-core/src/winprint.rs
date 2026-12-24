@@ -365,7 +365,7 @@ pub fn print(c: &Ctx, name: &str, job: &Job, before: usize, total: usize) -> End
     };
     let Some(p) = Printer::open(name) else { return End::Uncertain("lost") };
     let sides = job.sides.len();
-    let mut asked = None;
+    let (mut asked, mut seen) = (None, 0);
     loop {
         if c.cancelled() && asked.is_none() {
             asked = Some(Instant::now());
@@ -375,6 +375,10 @@ pub fn print(c: &Ctx, name: &str, job: &Job, before: usize, total: usize) -> End
             // Sparito dalla coda: Windows lo toglie quando la stampante ha ricevuto tutto.
             return if c.cancelled() { End::Canceled } else { End::Done };
         };
+        if bits != seen {
+            log::info(&format!("lavoro nella coda di Windows: stato {bits:#x}, pagine {pages}"));
+            seen = bits;
+        }
         let on = |b: u32| bits & b != 0;
         if on(JOB_STATUS_PRINTED) || on(JOB_STATUS_COMPLETE) {
             return End::Done;

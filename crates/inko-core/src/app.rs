@@ -86,12 +86,14 @@ fn code(c: impl serde::Serialize) -> Value {
 
 impl App {
     pub fn start(cfg: AppConfig) -> Arc<App> {
+        let _ = std::fs::create_dir_all(&cfg.dir);
+        crate::log::persist(&cfg.dir.join("registro.txt"));
+        crate::log::info(&format!("Inko {} avviato il {}", crate::VERSION, crate::log::today()));
         crate::temp::clean_leftovers();
         let _ = std::fs::remove_dir_all(cfg.dir.join("aggiornamento"));
         let notify = cfg.notify.clone();
         let engine = Engine::start(Config { dir: cfg.dir.clone(), notify: Box::new(move || notify()), discover: cfg.discover });
         let settings: Value = read_json(&cfg.dir.join("impostazioni.json"));
-        crate::log::info(&format!("Inko {} avviato", crate::VERSION));
         Arc::new(App {
             engine,
             data: Mutex::new(Data {

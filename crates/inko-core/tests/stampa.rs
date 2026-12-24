@@ -199,7 +199,8 @@ fn annullamento() {
     assert_eq!(phase(&e, b), "queued", "una stampa per volta");
     e.cancel(a);
     wait("annullata", 15, || phase(&e, a) == "canceled");
-    assert_eq!(s.jobs()[0].state, 7);
+    // Annullato (7) o interrotto dalla chiusura della linea (8), secondo cosa arriva prima.
+    assert!(matches!(s.jobs()[0].state, 7 | 8));
     assert!(s.jobs()[0].pages.len() < 6);
     // La coda prosegue.
     wait_phase(&e, b, "done", 30);

@@ -115,11 +115,26 @@ fn main() {
             let light = app.light();
             t.manage(Host { app, leaving: false.into(), waiting: Mutex::new(files(std::env::args(), &std::env::current_dir().unwrap_or_default())) });
             let bg = if light { (0xE3, 0xE7, 0xEC) } else { (0x12, 0x15, 0x1C) };
-            WebviewWindowBuilder::new(t, "main", WebviewUrl::default())
+            // Al centro dello spazio libero, senza finire sotto la barra delle applicazioni negli schermi bassi.
+            let (mut w, mut h, mut at) = (1040.0f64, 740.0f64, None);
+            if let Ok(Some(m)) = t.primary_monitor() {
+                let (k, area) = (m.scale_factor(), m.work_area());
+                let (aw, ah) = (area.size.width as f64 / k, area.size.height as f64 / k);
+                // Bordi e barra del titolo stanno fuori dalla misura interna.
+                let (bw, bh) = (16.0, 40.0);
+                w = w.min(aw - bw).max(420.0);
+                h = h.min(ah - bh).max(560.0);
+                at = Some((area.position.x as f64 / k + ((aw - w - bw) / 2.0).max(0.0), area.position.y as f64 / k + ((ah - h - bh) / 2.0).max(0.0)));
+            }
+            let mut win = WebviewWindowBuilder::new(t, "main", WebviewUrl::default());
+            win = match at {
+                Some((x, y)) => win.position(x, y),
+                None => win.center(),
+            };
+            win
                 .title("Inko")
-                .inner_size(1040.0, 740.0)
+                .inner_size(w, h)
                 .min_inner_size(420.0, 560.0)
-                .center()
                 .theme(Some(if light { tauri::Theme::Light } else { tauri::Theme::Dark }))
                 .background_color(tauri::webview::Color(bg.0, bg.1, bg.2, 255))
                 .build()?;

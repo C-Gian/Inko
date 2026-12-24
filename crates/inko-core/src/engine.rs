@@ -164,6 +164,9 @@ impl Inner {
     }
 
     fn save(&self) {
+        // Uno alla volta: scelta dell'utente e ricerca in rete possono salvare nello stesso istante.
+        static ONE: Mutex<()> = Mutex::new(());
+        let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
         let s = self.lock();
         let keep = |d: &&Device| d.known.manual || Some(&d.known.id) == s.selected.as_ref();
         let v = Saved { devices: s.devices.iter().filter(keep).map(|d| d.known.clone()).collect(), selected: s.selected.clone() };
@@ -591,6 +594,8 @@ fn discovery(i: Arc<Inner>) {
         #[cfg(windows)]
         found.extend(native.join().unwrap_or_default());
         merge_services(&i, &found);
+        // Subito: la scansione degli indirizzi qui sotto dura secondi, e l'app può chiudersi nel frattempo.
+        i.save();
 
         // Rete che blocca gli annunci, o indirizzo cambiato: si prova porta per porta.
         let lost = {
