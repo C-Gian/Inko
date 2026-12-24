@@ -127,7 +127,7 @@ fn carta_finita_poi_riprende() {
     s.set_paper(Some(2));
     let id = e.print(noisy_doc(&d, 5), "x", Options::default()).unwrap();
     wait_phase(&e, id, "paused", 30);
-    wait("motivo della pausa", 10, || job(&e, id)["reasons"][0] == "media-empty");
+    assert_eq!(job(&e, id)["reasons"][0], "media-empty", "il motivo arriva insieme alla pausa");
     assert_eq!(job(&e, id)["done"], 2);
     assert_eq!(snap(&e)["devices"][0]["status"]["kind"], "attention");
     // Resta in pausa oltre la pazienza massima: la stampante è viva, non è un errore.

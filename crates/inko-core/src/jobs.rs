@@ -519,6 +519,7 @@ fn watch(c: &Ctx, s: &Sending, name: &str, part: &Part, copies: u32, mut remote:
     let mut idle_since: Option<Instant> = None;
     let mut last_query: Option<Instant> = None;
     let mut last_sent = 0;
+    let mut vague: Option<Instant> = None;
     loop {
         std::thread::sleep(Duration::from_millis(100));
         if ended.is_none() && s.finished.load(Ordering::SeqCst) {
@@ -636,8 +637,16 @@ fn watch(c: &Ctx, s: &Sending, name: &str, part: &Part, copies: u32, mut remote:
         if silent > Duration::from_secs(8) {
             c.set(Phase::Paused, |j| j.reasons = vec!["offline".into()]);
         } else if kind == StatusKind::Attention || matches!(&state, Ok(j) if j.state == 6) {
+            // Ferma senza un motivo: lo si chiede subito, e si aspetta un momento prima di dirlo all'utente.
+            if reasons.is_empty() && vague.get_or_insert_with(Instant::now).elapsed() < Duration::from_secs(2) {
+                if let Some(d) = c.i.lock().device_mut(&c.device) {
+                    d.last_poll = None;
+                }
+                continue;
+            }
             c.set(Phase::Paused, |j| if !reasons.is_empty() { j.reasons = reasons });
         } else {
+            vague = None;
             c.set(Phase::Printing, |j| j.reasons.clear());
         }
     }

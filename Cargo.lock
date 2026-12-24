@@ -1760,7 +1760,7 @@ dependencies = [
 
 [[package]]
 name = "inko"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "inko-core",
  "serde_json",
@@ -1772,7 +1772,7 @@ dependencies = [
 
 [[package]]
 name = "inko-core"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "ab_glyph",
  "encoding_rs",
@@ -1794,7 +1794,7 @@ dependencies = [
 
 [[package]]
 name = "inko-dev"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "inko-core",
  "inko-sim",
@@ -1803,7 +1803,7 @@ dependencies = [
 
 [[package]]
 name = "inko-sim"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "image",
  "inko-core",

@@ -1,7 +1,6 @@
 {
   "name": "inko",
   "private": true,
-  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "start": "npm install --no-audit --no-fund && node scripts/pdfium.mjs && tauri dev",
