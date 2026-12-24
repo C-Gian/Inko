@@ -1,0 +1,29 @@
+[package]
+name = "inko-core"
+description = "Motore di stampa e scansione di Inko, indipendente dall'interfaccia"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = "1"
+libloading = "0.8"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+kamadak-exif = "0.6"
+ab_glyph = "0.2"
+native-tls = "0.2"
+if-addrs = "0.13"
+roxmltree = "0.20"
+ureq = { version = "3", default-features = false, features = ["native-tls", "json"] }
+sha2 = "0.10"
+encoding_rs = "0.8"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.61", features = [
+  "Win32_Foundation", "Win32_Graphics_Gdi", "Win32_Graphics_Printing", "Win32_Storage_Xps",
+  "Win32_NetworkManagement_Dns", "Win32_System_Threading", "Win32_Security",
+] }
+
+[dev-dependencies]
+inko-sim = { path = "../inko-sim" }

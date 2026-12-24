@@ -1,0 +1,25 @@
+[workspace]
+resolver = "2"
+members = ["crates/inko-core", "crates/inko-sim"]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "unwind"
+
+# La grafica e la compressione lavorano su milioni di pixel: anche in debug vanno ottimizzate.
+[profile.dev.package."*"]
+opt-level = 2
+[profile.dev.package.inko-core]
+opt-level = 2
+[profile.release.package.inko-core]
+opt-level = 3
+[profile.release.package.image]
+opt-level = 3

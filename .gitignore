@@ -1,0 +1,8 @@
+/target
+node_modules
+/dist
+/vendor
+/src-tauri/gen
+/src-tauri/resources/pdfium
+/test-output
+*.log

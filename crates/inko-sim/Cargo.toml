@@ -1,0 +1,11 @@
+[package]
+name = "inko-sim"
+description = "Stampante multifunzione SIMULATA per le prove di Inko. Non fa parte dell'app installata."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+inko-core = { path = "../inko-core" }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+mdns-sd = { version = "0.13", default-features = false }
