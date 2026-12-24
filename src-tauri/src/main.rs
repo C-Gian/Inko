@@ -14,6 +14,8 @@ struct Host {
     app: Arc<App>,
     /// L'utente ha confermato la chiusura.
     leaving: AtomicBool,
+    /// File passati all'avvio: si aprono quando la finestra è pronta a mostrare eventuali errori.
+    waiting: Mutex<Vec<PathBuf>>,
 }
 
 /// Unico comando esposto alla finestra: tutto passa da `App::call`.
@@ -23,6 +25,11 @@ async fn inko(handle: AppHandle, host: State<'_, Host>, cmd: String, args: Value
         "quit" => {
             host.leaving.store(true, Ordering::SeqCst);
             handle.exit(0);
+            return Ok(Response::new("null".to_string()));
+        }
+        "ready" => {
+            let files = std::mem::take(&mut *host.waiting.lock().unwrap_or_else(|e| e.into_inner()));
+            open_files(&handle, files);
             return Ok(Response::new("null".to_string()));
         }
         "theme" => {
@@ -52,7 +59,8 @@ fn open_files(handle: &AppHandle, paths: Vec<PathBuf>) {
     }
     let (app, h) = (handle.state::<Host>().app.clone(), handle.clone());
     std::thread::spawn(move || {
-        if let Err(e) = app.open(paths, None) {
+        if let Err(mut e) = app.open(paths.clone(), None) {
+            e["paths"] = json!(paths);
             let _ = h.emit("open-error", e);
         }
     });
@@ -105,7 +113,7 @@ fn main() {
             });
 
             let light = app.light();
-            t.manage(Host { app, leaving: false.into() });
+            t.manage(Host { app, leaving: false.into(), waiting: Mutex::new(files(std::env::args(), &std::env::current_dir().unwrap_or_default())) });
             let bg = if light { (0xE3, 0xE7, 0xEC) } else { (0x12, 0x15, 0x1C) };
             WebviewWindowBuilder::new(t, "main", WebviewUrl::default())
                 .title("Inko")
@@ -115,7 +123,6 @@ fn main() {
                 .theme(Some(if light { tauri::Theme::Light } else { tauri::Theme::Dark }))
                 .background_color(tauri::webview::Color(bg.0, bg.1, bg.2, 255))
                 .build()?;
-            open_files(&handle, files(std::env::args(), &std::env::current_dir().unwrap_or_default()));
             Ok(())
         })
         .on_window_event(|w, e| {

@@ -1,0 +1,5 @@
+# La stessa versione per tutti: qui, sul PC di chi clona e nella CI.
+[toolchain]
+channel = "1.97.0"
+components = ["clippy"]
+profile = "minimal"

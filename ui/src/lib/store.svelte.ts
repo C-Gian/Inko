@@ -45,13 +45,14 @@ export async function start() {
   apply(await call<State>('state'))
   await listen({
     state: apply,
-    openError: (e) => fail(e),
+    openError: (e) => fail(e, e.paths),
     closeAsked: (busy) => (store.closing = { busy }),
     drag: onDrag,
   })
   // Uno stato può essere cambiato tra la prima lettura e l'ascolto.
   apply(await call<State>('state'))
   Object.assign(store.options, store.s.settings.options ?? {})
+  call('ready').catch(() => {})
   if (store.s.canUpdate) setTimeout(() => call('update-check').catch(() => {}), 6000)
 }
 

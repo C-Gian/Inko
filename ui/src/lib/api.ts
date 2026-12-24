@@ -18,7 +18,7 @@ export interface Job {
 }
 export interface Doc { id: number; title: string; photo: boolean; pages: [number, number][] }
 export interface ScanPage { id: number; crop: [number, number, number, number]; turns: number; width: number; height: number }
-export interface Code { code: string; detail?: string }
+export interface Code { code: string; paths?: string[] }
 export interface Settings {
   theme?: 'dark' | 'light'; lang?: 'it' | 'en'; options?: Partial<Options>; scan?: { color: boolean; quality: ScanQuality }
 }

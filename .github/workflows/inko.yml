@@ -20,8 +20,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 24, cache: npm }
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cups-ipp-utils libcupsimage2 libcups2-dev libcupsimage2-dev avahi-daemon dbus libreoffice-writer
       - uses: Swatinem/rust-cache@v2
@@ -39,10 +39,10 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: Swatinem/rust-cache@v2
       - run: node scripts/pdfium.mjs
-      - run: cargo test -p inko-core -- --nocapture
+      - run: cargo test -p inko-core --no-fail-fast -- --nocapture
 
   app:
     name: Installer e prova su Windows
@@ -51,8 +51,8 @@ jobs:
     outputs:
       versione: ${{ steps.v.outputs.versione }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 24, cache: npm }
       - uses: Swatinem/rust-cache@v2
       - run: npm ci --no-audit --no-fund
@@ -115,8 +115,8 @@ jobs:
       PRIMA: ${{ needs.pubblica.outputs.precedente }}
       NUOVA: ${{ needs.pubblica.outputs.nuova }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 24 }
       - run: npm install --no-save --no-audit --no-fund playwright-core@1
       - shell: bash

@@ -35,7 +35,9 @@ fn trovata_da_sola_e_ritrovata_se_cambia_indirizzo() {
     let s = s.move_to(ip, 0).unwrap();
     assert_ne!(old, s.addr);
     wait("persa", 25, || find(&snap(&e)).unwrap()["status"]["kind"] == "unreachable");
-    wait("ritrovata", 40, || find(&snap(&e)).unwrap()["status"]["kind"] == "ready");
+    // Windows ricorda gli indirizzi annunciati per due minuti. Le stampanti vere rispondono anche alle domande
+    // dirette di Inko, che non passano da lì; il simulatore no, quindi qui si aspetta che Windows dimentichi.
+    wait("ritrovata", if cfg!(windows) { 180 } else { 40 }, || find(&snap(&e)).unwrap()["status"]["kind"] == "ready");
     let id = e.print(pdf_doc(&d, 1), "x", Options::default()).unwrap();
     wait_phase(&e, id, "done", 30);
     assert_eq!(s.jobs().len(), 1);
