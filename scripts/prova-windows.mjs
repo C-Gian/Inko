@@ -24,16 +24,9 @@ try {
   await app.page.screenshot({ path: join(OUT, '1-primo-avvio.png') })
   desktop('1-desktop.png')
   t = Date.now()
-  let how = 'trovata da sola in rete'
-  try {
-    await until('stampante trovata', 45, async () => (await app.state()).devices.some((d) => d.network && d.status.kind === 'ready'))
-  } catch {
-    how = 'NON trovata da sola: aggiunta con l’indirizzo'
-    await app.call('add', { address: `127.0.0.1:${PORT}` })
-  }
+  const alone = await until('stampante trovata', 45, async () => (await app.state()).devices.some((d) => d.network && d.status.kind === 'ready')).catch(() => false)
   console.log('--  registro:', (await app.call('report')).split('\n').filter((l) => /annunci|trovata|scanner/.test(l)).join(' | '))
-  console.log(`--  stampante simulata ${how} (${((Date.now() - t) / 1000).toFixed(1)} s)`)
-  report.scoperta = how
+  check(alone, `stampante simulata trovata da sola in rete (${((Date.now() - t) / 1000).toFixed(1)} s)`)
   console.log('--  dispositivi:', JSON.stringify((await app.state()).devices.map((d) => [d.name, d.network, d.status.kind])))
   const dev = await until('stampante pronta', 20, async () => (await app.state()).devices.find((d) => d.network && d.status.kind === 'ready'))
   if ((await app.state()).selected !== dev.id) await app.call('select', { id: dev.id })
