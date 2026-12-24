@@ -10,13 +10,13 @@ use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 
-use crate::caps::{normalize_uuid, Caps, Status, StatusKind};
-use crate::doc::Document;
+use crate::caps::{normalize_uuid, Caps, Media, Status, StatusKind};
+use crate::doc::{parse_pages, Document};
 use crate::http::Endpoint;
 use crate::jobs::{self, Control, Job, Journal, Phase, Spec};
 use crate::printer::{Client, IppError};
 use crate::raster::Format;
-use crate::spool::Options;
+use crate::spool::{self, Options, Side};
 use crate::{log, mdns};
 
 /// Quello che si ricorda di una stampante tra un avvio e l'altro.
@@ -47,7 +47,7 @@ pub struct Device {
     version: (u8, u8),
     fails: u32,
     polling: bool,
-    last_poll: Option<Instant>,
+    pub(crate) last_poll: Option<Instant>,
     seen: Instant,
 }
 
@@ -370,7 +370,20 @@ impl Engine {
         self.0.journal().remove(job);
     }
 
-    /// Ristampa decisa dall'utente, dall'inizio o dalla facciata `from` (da zero).
+    /// Documento, opzioni e contenuto della facciata `n` di un lavoro, per mostrarne l'anteprima.
+    pub fn job_side(&self, job: u32, n: usize) -> Option<(Spec, Option<Media>, Side)> {
+        let s = self.0.lock();
+        let spec = s.controls.get(&job)?.spec.lock().unwrap().clone()?;
+        let caps = s.device(&spec.device).and_then(|d| d.caps.clone());
+        drop(s);
+        let pages = parse_pages(&spec.options.pages, spec.doc.page_count())?;
+        let sides: Vec<Side> = spool::plan(&pages, &spec.options, caps.as_ref().and_then(|c| c.face_down).unwrap_or(false)).concat();
+        let side = *sides.get(spec.skip + n).or(sides.last())?;
+        let media = caps.and_then(|c| c.media(&spec.options.media).or(c.default_media()).cloned());
+        Some((spec, media, side))
+    }
+
+    /// Ristampa decisa dall'utente, dall'inizio (0) o dopo le prime `from` facciate di quel lavoro.
     pub fn reprint(&self, job: u32, from: u32) -> Option<u32> {
         let (spec, title) = {
             let s = self.0.lock();
@@ -379,7 +392,8 @@ impl Engine {
             (spec, j.title.clone())
         };
         self.dismiss(job);
-        Some(self.submit(Spec { skip: from as usize, ..spec }, &title))
+        let skip = if from == 0 { 0 } else { spec.skip + from as usize };
+        Some(self.submit(Spec { skip, ..spec }, &title))
     }
 
     pub fn busy(&self) -> bool {
@@ -734,8 +748,7 @@ fn scan_subnet(i: &Inner) {
     let open = Mutex::new(vec![]);
     std::thread::scope(|sc| {
         for _ in 0..64 {
-            sc.spawn(|| loop {
-                let Some(ip) = hosts.get(next.fetch_add(1, Ordering::Relaxed)) else { break };
+            sc.spawn(|| while let Some(ip) = hosts.get(next.fetch_add(1, Ordering::Relaxed)) {
                 if std::net::TcpStream::connect_timeout(&(*ip, 631).into(), Duration::from_millis(500)).is_ok() {
                     open.lock().unwrap().push(*ip);
                 }

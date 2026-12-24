@@ -201,7 +201,7 @@ pub fn query(name: &str) -> Option<(Caps, Status)> {
         media_default: format!("sistema:{}", unsafe { mode.Anonymous1.Anonymous1.dmPaperSize }),
         media,
         qualities: vec![3, 4, 5],
-        copies_max: 1,
+        copies_max: 99,
         // Qui è Windows a parlare con la stampante: si può sempre stampare.
         pdf: true,
         ..Default::default()

@@ -159,13 +159,23 @@ impl App {
             "state" => Ok(Reply::Json(self.state())),
             "select" => {
                 self.change(|d| d.scan.caps = None);
-                done(e.select(&arg::<String>(a, "id")?))
+                e.select(&arg::<String>(a, "id")?);
+                done(())
             }
-            "forget" => done(e.forget(&arg::<String>(a, "id")?)),
-            "retry" => done(e.retry()),
+            "forget" => {
+                e.forget(&arg::<String>(a, "id")?);
+                done(())
+            },
+            "retry" => {
+                e.retry();
+                done(())
+            },
             "add" => e.add_by_address(&arg::<String>(a, "address")?).map(|id| Reply::Json(json!(id))).map_err(code),
             "open" => self.open(arg(a, "paths")?, a["password"].as_str()).map(|_| Reply::Json(Value::Null)),
-            "close" => done(self.change(|d| d.open = None)),
+            "close" => {
+                self.change(|d| d.open = None);
+                done(())
+            },
             "preview" => self.preview(a),
             "print" => {
                 let (doc, title) = self.data().open.as_ref().map(|o| (o.doc.clone(), o.title.clone())).ok_or(json!({ "code": "no-document" }))?;
@@ -173,9 +183,18 @@ impl App {
                 parse_pages(&o.pages, doc.page_count()).ok_or(json!({ "code": "pages" }))?;
                 e.print(doc, &title, o).map(|id| Reply::Json(json!(id))).ok_or(json!({ "code": "no-printer" }))
             }
-            "cancel" => done(e.cancel(arg(a, "id")?)),
-            "continue" => done(e.continue_job(arg(a, "id")?)),
-            "dismiss" => done(e.dismiss(arg(a, "id")?)),
+            "cancel" => {
+                e.cancel(arg(a, "id")?);
+                done(())
+            },
+            "continue" => {
+                e.continue_job(arg(a, "id")?);
+                done(())
+            },
+            "dismiss" => {
+                e.dismiss(arg(a, "id")?);
+                done(())
+            },
             "reprint" => Ok(Reply::Json(json!(e.reprint(arg(a, "id")?, arg(a, "from")?)))),
             "settings" => {
                 let new: Value = arg(a, "settings")?;
@@ -189,7 +208,10 @@ impl App {
 
             "scan-caps" => self.scan_caps().map(|c| Reply::Json(json!(c))).map_err(code),
             "scan" => self.scan(arg(a, "quality")?, arg(a, "color")?).map(Reply::Json).map_err(code),
-            "scan-stop" => done(self.stop_scan.store(true, Ordering::SeqCst)),
+            "scan-stop" => {
+                self.stop_scan.store(true, Ordering::SeqCst);
+                done(())
+            },
             "scan-page" => {
                 let (id, side) = (arg(a, "id")?, arg::<u32>(a, "side")?.clamp(50, 3000));
                 let b = self.data().scan.session.as_ref().and_then(|s| s.preview(id, side)).ok_or(json!({ "code": "missing" }))?;
@@ -246,7 +268,10 @@ impl App {
                 self.install_update()?;
                 Ok(Reply::Json(Value::Null))
             }
-            "update-stop" => done(self.stop_update.store(true, Ordering::SeqCst)),
+            "update-stop" => {
+                self.stop_update.store(true, Ordering::SeqCst);
+                done(())
+            },
             _ => Err(json!({ "code": "unknown-command" })),
         }
     }
@@ -280,20 +305,26 @@ impl App {
 
     /// Il foglio come uscirà dalla stampante: stessi margini, stessi colori, stesso codice di disegno.
     fn preview(&self, a: &Value) -> Result<Reply, Value> {
-        let o: Options = arg(a, "options")?;
-        let n: usize = arg(a, "sheet")?;
         let width = arg::<u32>(a, "width")?.clamp(80, 2400);
-        let doc = self.data().open.as_ref().map(|o| o.doc.clone()).ok_or(json!({ "code": "no-document" }))?;
-        let pages = parse_pages(&o.pages, doc.page_count()).ok_or(json!({ "code": "pages" }))?;
-        let page = *pages.get(n).ok_or(json!({ "code": "pages" }))?;
-        let media = {
+        let n: usize = arg(a, "sheet")?;
+        let (doc, o, media, side) = if let Some(job) = a["job"].as_u64() {
+            let (spec, media, side) = self.engine.job_side(job as u32, n).ok_or(json!({ "code": "no-document" }))?;
+            (spec.doc, spec.options, media, side)
+        } else {
+            let o: Options = arg(a, "options")?;
+            let doc = self.data().open.as_ref().map(|o| o.doc.clone()).ok_or(json!({ "code": "no-document" }))?;
+            let pages = parse_pages(&o.pages, doc.page_count()).ok_or(json!({ "code": "pages" }))?;
+            let page = *pages.get(n).ok_or(json!({ "code": "pages" }))?;
             let s = self.engine.0.lock();
-            s.selected.as_ref().and_then(|id| s.device(id)).and_then(|d| d.caps.clone())
-                .and_then(|c| c.media(&o.media).or(c.default_media()).cloned())
-        }.unwrap_or(Media { key: String::new(), label: "A4".into(), width: 21000, height: 29700, margins: [423; 4], borderless: false });
+            let media = s.selected.as_ref().and_then(|id| s.device(id)).and_then(|d| d.caps.clone())
+                .and_then(|c| c.media(&o.media).or(c.default_media()).cloned());
+            drop(s);
+            (doc, o, media, Side::page(page))
+        };
+        let media = media.unwrap_or(Media { key: String::new(), label: "A4".into(), width: 21000, height: 29700, margins: [423; 4], borderless: false });
         let sheet = crate::doc::Sheet::new(&media, o.borderless, width as f64 / (media.width as f64 / 2540.0));
         let mut rgb = Vec::with_capacity(sheet.width as usize * sheet.height as usize * 3);
-        render_side(&doc, Side::page(page), &sheet, &o, (false, false), &mut |b, _| {
+        render_side(&doc, side, &sheet, &o, (false, false), &mut |b, _| {
             rgb.extend_from_slice(b);
             Ok(())
         }).map_err(|_| json!({ "code": "damaged" }))?;
@@ -301,6 +332,9 @@ impl App {
             rgb = crate::raster::to_gray(&rgb).into_iter().flat_map(|g| [g; 3]).collect();
         }
         let img = image::RgbImage::from_raw(sheet.width, sheet.height, rgb).ok_or(json!({ "code": "internal" }))?;
+        // Se il contenuto è girato sul foglio, a schermo si guarda il foglio di lato: così si legge dritto.
+        let turned = side.page.is_some_and(|p| sheet.place(doc.page_size(p), o.fit, o.orient).turned);
+        let img = if turned { image::imageops::rotate270(&img) } else { img };
         let mut out = std::io::Cursor::new(vec![]);
         img.write_to(&mut out, image::ImageFormat::Png).map_err(|_| json!({ "code": "internal" }))?;
         Ok(Reply::Bytes(out.into_inner(), "image/png"))

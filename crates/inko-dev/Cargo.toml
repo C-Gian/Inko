@@ -9,3 +9,6 @@ license.workspace = true
 inko-core = { path = "../inko-core" }
 inko-sim = { path = "../inko-sim" }
 serde_json = "1"
+
+[lints]
+workspace = true

@@ -120,6 +120,13 @@ button:disabled {
 .main:active:not(:disabled) {
   scale: 0.975;
 }
+.main.danger {
+  background: var(--magenta);
+  color: var(--ground);
+}
+[data-theme='light'] .main.danger {
+  color: #fff;
+}
 .main:disabled {
   background: var(--raised);
   color: var(--muted);

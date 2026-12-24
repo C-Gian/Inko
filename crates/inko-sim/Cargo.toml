@@ -9,3 +9,6 @@ license.workspace = true
 inko-core = { path = "../inko-core" }
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
 mdns-sd = { version = "0.13", default-features = false }
+
+[lints]
+workspace = true

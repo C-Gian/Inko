@@ -14,7 +14,7 @@ export interface Device {
 export type Phase = 'queued' | 'preparing' | 'printing' | 'paused' | 'flip' | 'canceling' | 'done' | 'canceled' | 'failed' | 'uncertain'
 export interface Job {
   id: number; title: string; device: string; phase: Phase; total: number; done: number; progress: number
-  reasons: string[]; counted: boolean; canReprint: boolean; manualDuplex: boolean
+  reasons: string[]; counted: boolean; canReprint: boolean; manualDuplex: boolean; first: number
 }
 export interface Doc { id: number; title: string; photo: boolean; pages: [number, number][] }
 export interface ScanPage { id: number; crop: [number, number, number, number]; turns: number; width: number; height: number }
@@ -39,7 +39,7 @@ export interface Options {
   sides: 'one' | 'manual' | 'auto'; backReverse: boolean; backRotate: boolean
 }
 
-const bridge = import.meta.env.MODE === 'ponte'
+export const bridge = import.meta.env.MODE === 'ponte'
 
 export async function call<T = unknown>(cmd: string, args: Record<string, unknown> = {}): Promise<T> {
   if (bridge) {

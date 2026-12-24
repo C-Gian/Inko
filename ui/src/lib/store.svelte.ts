@@ -20,8 +20,7 @@ class Store {
   /** File protetto in attesa della password. */
   locked = $state<{ paths: string[]; wrong: boolean } | null>(null)
   closing = $state<{ busy: boolean } | null>(null)
-  /** Opzioni con cui è partito ogni lavoro, per mostrarne il foglio. */
-  sheets = new Map<number, { doc: number; options: Options }>()
+  printersOpen = $state(false)
 
   device = $derived<Device | undefined>(this.s?.devices.find((d) => d.id === this.s.selected))
   job = $derived<Job | undefined>(this.s?.jobs.find((j) => j.id === this.focus))
@@ -56,6 +55,8 @@ export async function start() {
   if (store.s.canUpdate) setTimeout(() => call('update-check').catch(() => {}), 6000)
 }
 
+const seen = new Set<number>()
+
 function apply(s: State) {
   const first = !store.s
   const doc = store.s?.doc?.id
@@ -69,11 +70,16 @@ function apply(s: State) {
     Object.assign(store.options, { pages: '', copies: 1, orient: 'auto' })
   }
   if (store.focus !== null && !s.jobs.some((j) => j.id === store.focus)) store.focus = null
-  // Domande in sospeso: vanno mostrate appena possibile.
-  if (store.focus === null) {
-    const ask = s.jobs.find((j) => j.phase === 'uncertain' || j.phase === 'flip' || (j.phase === 'failed' && !s.doc))
-    if (ask) store.focus = ask.id
+  // Una stampa finita mentre si guardava altro: basta un avviso.
+  for (const j of s.jobs) {
+    if (j.id !== store.focus && (j.phase === 'done' || j.phase === 'canceled') && !seen.has(j.id)) {
+      seen.add(j.id)
+      if (!first && j.phase === 'done') store.say(t('q.done', { n: j.title }))
+      call('dismiss', { id: j.id })
+    }
   }
+  // Domande in sospeso: vanno mostrate appena possibile.
+  if (store.focus === null) store.focus = s.jobs.find((j) => ['uncertain', 'flip', 'failed'].includes(j.phase))?.id ?? null
   if (store.view === 'scan' && !store.device?.canScan && !s.scan.pages.length) store.view = 'print'
 }
 
@@ -102,16 +108,17 @@ function onDrag(d: DragEvent) {
     store.drag = null
     open(d.paths)
   } else if (d.type === 'leave') store.drag = null
-  else store.drag = d
+  else {
+    store.drag = { ...d, paths: [] }
+    store.view = 'print'
+  }
 }
 
 export async function print() {
-  const doc = store.s.doc
-  if (!doc) return
+  if (!store.s.doc) return
   const o = $state.snapshot(store.options)
   try {
     const id = await call<number>('print', { options: clean(o) })
-    store.sheets.set(id, { doc: doc.id, options: o })
     store.optionsOpen = false
     store.focus = id
     const { pages: _p, copies: _c, orient: _o, ...keep } = o
@@ -132,7 +139,7 @@ export function clean(o: Options): Options {
     color: o.color && c.color,
     borderless: o.borderless && !!m?.borderless,
     mediaType: c.media_types.includes(o.mediaType) ? o.mediaType : c.media_type_default,
-    sides: o.sides === 'auto' && !c.duplex ? 'manual' : o.sides,
+    sides: o.sides === 'one' ? 'one' : c.duplex ? 'auto' : 'manual',
   }
 }
 
@@ -143,15 +150,26 @@ export function save(s: Settings) {
 }
 
 export async function reprint(job: Job, from: number) {
-  const sheet = store.sheets.get(job.id)
   const id = await call<number | null>('reprint', { id: job.id, from })
-  if (id !== null) {
-    if (sheet) store.sheets.set(id, sheet)
-    store.focus = id
-  }
+  if (id !== null) store.focus = id
 }
 
 export function dismiss(job: Job) {
   store.focus = null
   call('dismiss', { id: job.id })
+}
+
+/** Stessa grammatica del motore. Restituisce le pagine da zero, o null se il testo non è valido. */
+export function parsePages(s: string, total: number): number[] | null {
+  if (!s.trim()) return Array.from({ length: total }, (_, i) => i)
+  const out: number[] = []
+  for (const part of s.split(/[,;]/).map((p) => p.trim()).filter(Boolean)) {
+    const m = part.match(/^(\d*)\s*(?:([-–])\s*(\d*))?$/)
+    if (!m) return null
+    const a = m[1] ? +m[1] : m[2] ? 1 : 0
+    const b = m[2] ? (m[3] ? +m[3] : total) : a
+    if (!a || a > b || a > total) return null
+    for (let i = a; i <= Math.min(b, total); i++) out.push(i - 1)
+  }
+  return out.length ? out : null
 }

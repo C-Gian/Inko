@@ -1,0 +1,132 @@
+name: Inko
+
+on:
+  push:
+    # Sui rami di lavoro si prova tutto; si pubblica solo da main.
+    branches: [main, 'claude/**']
+    paths-ignore: ['STATO.md', 'DECISIONI.md', 'README.md', 'PROVA-A-CASA.md', 'design/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: never
+
+jobs:
+  motore:
+    name: Motore su Linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cups-ipp-utils libcupsimage2 libcups2-dev libcupsimage2-dev avahi-daemon dbus libreoffice-writer
+      - uses: Swatinem/rust-cache@v2
+      - run: node scripts/pdfium.mjs
+      - run: npm ci --no-audit --no-fund && npm run check
+      - run: cargo clippy -p inko-core -p inko-sim -p inko-dev --all-targets -- -D warnings
+      - run: cargo test -p inko-core -p inko-sim
+      - name: Stampante virtuale di CUPS
+        run: |
+          sudo systemctl start dbus avahi-daemon
+          python3 scripts/prova-ippeveprinter.py
+
+  motore-windows:
+    name: Motore su Windows
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: Swatinem/rust-cache@v2
+      - run: node scripts/pdfium.mjs
+      - run: cargo test -p inko-core -- --nocapture
+
+  app:
+    name: Installer e prova su Windows
+    runs-on: windows-latest
+    timeout-minutes: 60
+    outputs:
+      versione: ${{ steps.v.outputs.versione }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: Swatinem/rust-cache@v2
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - run: cargo build --release -p inko-sim
+      - id: v
+        shell: bash
+        run: |
+          echo "versione=$(node scripts/rilascio.mjs versione)" >> "$GITHUB_OUTPUT"
+          node scripts/rilascio.mjs prepara rilascio
+      - uses: actions/upload-artifact@v4
+        with: { name: rilascio, path: rilascio }
+      - run: npm install --no-save --no-audit --no-fund playwright-core@1
+      - name: Installa, usa, misura, disinstalla
+        timeout-minutes: 12
+        run: node scripts/prova-windows.mjs rilascio/Inko-setup.exe target/release/inko-sim.exe
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: esiti-windows, path: esiti }
+
+  pubblica:
+    name: Pubblica la versione
+    needs: [motore, motore-windows, app]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      nuova: ${{ steps.p.outputs.nuova }}
+      precedente: ${{ steps.p.outputs.precedente }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: rilascio, path: rilascio }
+      - id: p
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          V: v${{ needs.app.outputs.versione }}
+        run: |
+          if gh release view "$V" >/dev/null 2>&1; then
+            echo "La $V è già pubblicata: per una nuova versione cambia il numero in Cargo.toml."
+            exit 0
+          fi
+          echo "precedente=$(gh release list --exclude-pre-releases --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName // ""')" >> "$GITHUB_OUTPUT"
+          gh release create "$V" --target "$GITHUB_SHA" --title "Inko ${V#v}" --notes-file rilascio/note.md --latest \
+            rilascio/Inko-setup.exe rilascio/aggiornamento.json
+          echo "nuova=${V#v}" >> "$GITHUB_OUTPUT"
+
+  aggiornamento:
+    name: Prova l'aggiornamento pubblicato
+    needs: pubblica
+    if: needs.pubblica.outputs.nuova != '' && needs.pubblica.outputs.precedente != ''
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PRIMA: ${{ needs.pubblica.outputs.precedente }}
+      NUOVA: ${{ needs.pubblica.outputs.nuova }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - run: npm install --no-save --no-audit --no-fund playwright-core@1
+      - shell: bash
+        run: gh release download "$PRIMA" --pattern Inko-setup.exe --dir prima
+      - shell: bash
+        run: node scripts/prova-aggiornamento.mjs prima/Inko-setup.exe "$NUOVA"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: esiti-aggiornamento, path: esiti }
+      - name: Se l'aggiornamento non va, toglilo dalla distribuzione
+        if: failure()
+        shell: bash
+        run: gh release edit "v$NUOVA" --prerelease

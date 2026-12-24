@@ -8,7 +8,7 @@ pub struct Installed {
 }
 
 #[cfg(windows)]
-pub use crate::winprint::{list, print, query};
+pub use crate::winprint::{deliver, list, print, query};
 
 #[cfg(not(windows))]
 mod none {

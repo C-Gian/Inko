@@ -1,7 +1,7 @@
 const it = {
   'nav.print': 'Stampa', 'nav.scan': 'Scansiona', 'nav.settings': 'Impostazioni', 'nav.update': 'Impostazioni, aggiornamento disponibile',
   'st.searching': 'Ti cerco', 'st.ready': 'Pronta', 'st.printing': 'In stampa', 'st.unreachable': 'Non raggiungibile', 'st.attention': 'Serve attenzione',
-  'st.choose': 'Scegli', 'st.none': 'Nessuna stampante', 'st.sub.searching': 'Cerco stampanti nella rete di casa', 'st.sub.choose': 'Quale stampante vuoi usare?', 'st.sub.none': 'Vediamo come trovarla',
+  'st.turn': 'Tocca a te', 'st.choose': 'Scegli', 'st.none': 'Nessuna stampante', 'st.sub.searching': 'Cerco stampanti nella rete di casa', 'st.sub.choose': 'Quale stampante vuoi usare?', 'st.sub.none': 'Vediamo come trovarla',
   'r.media-empty': 'Manca la carta', 'r.media-jam': 'Carta inceppata', 'r.cover-open': 'Sportello aperto', 'r.ink-empty': 'Inchiostro finito', 'r.ink-low': 'Inchiostro quasi finito',
   'r.media-low': 'Poca carta', 'r.waste-full': 'Assorbitore pieno', 'r.waste-low': 'Assorbitore quasi pieno', 'r.tray-missing': 'Manca il vassoio', 'r.output-full': 'Uscita ostruita',
   'r.paused': 'In pausa', 'r.offline': 'Non risponde', 'r.busy': 'Occupata', 'r.other': 'Serve attenzione', 'r.stopped': 'Si è fermata', 'r.not-accepting': 'Non accetta stampe',
@@ -24,14 +24,14 @@ const it = {
   'o.sides': 'Fronte/retro', 'o.one': 'Solo fronte', 'o.manual': 'Giro io i fogli', 'o.duplex': 'Automatico', 'o.back': 'Se il retro esce sbagliato', 'o.reverse': 'Inverti l’ordine dei fogli', 'o.rotate': 'Capovolgi il retro',
   'mt.stationery': 'Comune', 'mt.photographic': 'Fotografica', 'mt.photographic-glossy': 'Fotografica lucida', 'mt.photographic-high-gloss': 'Fotografica extra lucida', 'mt.photographic-matte': 'Fotografica opaca', 'mt.photographic-semi-gloss': 'Fotografica satinata',
   'mt.photographic-satin': 'Fotografica satinata', 'mt.envelope': 'Busta', 'mt.stationery-inkjet': 'Per getto d’inchiostro', 'mt.stationery-coated': 'Patinata', 'mt.cardstock': 'Cartoncino', 'mt.labels': 'Etichette', 'mt.auto': 'Automatico', 'mt.transparency': 'Lucido', 'mt.fabric': 'Tessuto',
-  'j.queued': 'In coda', 'j.queued.p': 'Parte appena finisce la stampa precedente.', 'j.preparing': 'Preparo la stampa', 'j.page': 'Pagina {a} di {b}', 'j.one': 'Una pagina', 'j.cancel': 'Annulla stampa', 'j.canceling': 'Annullo…', 'j.canceling.p': 'La stampante finisce il foglio che ha già preso.', 'j.paused': 'In pausa a pagina {a} di {b}',
+  'j.queued': 'In coda', 'j.queued.p': 'Parte appena finisce la stampa precedente.', 'j.preparing': 'Preparo la stampa', 'j.page': 'Pagina {a} di {b}', 'j.side': 'Facciata {a} di {b}', 'j.half': 'Il fronte è pronto', 'j.one': 'Una pagina', 'j.cancel': 'Annulla stampa', 'j.canceling': 'Annullo…', 'j.canceling.p': 'La stampante finisce il foglio che ha già preso.', 'j.paused': 'In pausa a pagina {a} di {b}',
   'j.done': 'Fatto', 'j.done.1': 'Un foglio stampato.', 'j.done.n': '{n} facciate stampate.', 'j.again': 'Stampa ancora', 'j.new': 'Nuovo file', 'j.canceled': 'Stampa annullata', 'j.canceled.0': 'Non è uscito nessun foglio.', 'j.canceled.n': 'Facciate uscite prima dell’annullamento: {n}.', 'j.canceled.u': 'Qualche foglio potrebbe essere già uscito.', 'j.back': 'Torna al documento', 'j.close': 'Chiudi',
   'j.failed': 'Stampa non riuscita', 'j.retry': 'Riprova', 'j.resume': 'Riprendi da pagina {n}', 'j.all': 'Ristampa tutto', 'j.ok': 'È uscito tutto', 'j.got': 'Ho controllato', 'j.unsure': 'È uscito tutto?',
   'f.unreachable': 'La stampante non risponde. Nessun foglio è partito, quindi puoi riprovare tranquillo.', 'f.interrupted': 'La stampante si è interrotta a metà.', 'f.interrupted.n': 'La stampante si è interrotta dopo {n} facciate su {t}.', 'f.canceled-on-printer': 'La stampa è stata annullata dalla stampante.', 'f.rejected': 'La stampante ha rifiutato il documento.', 'f.format': 'La stampante non accetta questo documento. Copia il rapporto dalla Diagnostica: serve per risolvere.',
   'f.document': 'Una pagina del documento non si riesce a disegnare. Il file potrebbe essere danneggiato.', 'f.disk': 'Non c’è abbastanza spazio sul disco per preparare la stampa.', 'f.busy': 'La stampante è rimasta occupata troppo a lungo.', 'f.pages': 'Le pagine scelte non esistono nel documento.', 'f.media': 'La stampante non ha comunicato i formati di carta.',
   'u.connection': 'Ho perso la stampante a metà lavoro e non so quanti fogli siano usciti. Controlla il vassoio prima di ristampare.', 'u.app-closed': 'Inko si è chiuso mentre una stampa era in corso. Controlla se i fogli sono usciti.', 'u.cancel': 'La stampante non ha confermato l’annullamento. Controlla se sta ancora stampando.', 'u.lost': 'Non riesco più a seguire questa stampa. Controlla i fogli usciti.', 'u.internal': 'Qualcosa è andato storto mentre stampavo. Controlla i fogli usciti.',
-  'flip.t': 'Ora gira i fogli', 'flip.1': 'Prendi i fogli usciti, tutti insieme, senza cambiare l’ordine.', 'flip.2': 'Rimettili nel vassoio posteriore con il lato stampato verso il retro e l’inizio della pagina in basso.', 'flip.3': 'Se la carta si carica da un cassetto: lato stampato in alto.', 'flip.b': 'Fatto, stampa il retro',
-  'q.t': 'Stampe in corso', 'q.open': 'Mostra le stampe in corso', 'q.show': 'Mostra',
+  'flip.t': 'Ora gira i fogli', 'flip.1': 'Prendi i fogli usciti, tutti insieme, senza cambiare l’ordine.', 'flip.2': 'Rimettili nel vassoio posteriore con il lato stampato verso il retro e l’inizio della pagina in basso.', 'flip.3': 'Se la carta si carica da un cassetto: lato stampato in alto.', 'flip.b': 'Stampa il retro',
+  'q.done': '{n}: stampato.', 'q.t': 'Stampe in corso', 'q.show': 'Stampe in corso: {n}',
   'x.t': 'Tre cose da controllare', 'x.1': 'È accesa?', 'x.1p': 'La spia deve restare fissa, senza lampeggiare.', 'x.2': 'È sullo stesso Wi-Fi?', 'x.2p': 'Computer e stampante devono usare la stessa rete di casa.', 'x.3': 'Aspetta un attimo', 'x.3p': 'Dopo l’accensione le serve circa un minuto.', 'x.wait': 'Continuo a cercarla. Appena torna, si riparte.', 'x.retry': 'Riprova', 'x.other': 'Usa un’altra stampante',
   'w.search': 'Cerco la tua stampante', 'w.search.p': 'Accendila e collegala alla stessa rete di questo computer.', 'w.choose': 'Quale usi?', 'w.none': 'Non trovo stampanti', 'w.none.p': 'Accendi la stampante e controlla che sia sulla stessa rete Wi-Fi. Una stampante USB deve essere già collegata.', 'w.again': 'Cerca ancora', 'w.ip': 'Ho il suo indirizzo',
   'p.t': 'Stampanti', 'p.ink': 'Inchiostro', 'p.ink.none': 'Questa stampante non comunica il livello d’inchiostro.', 'p.ink.unknown': 'livello non comunicato', 'p.low': 'quasi finito', 'p.search': 'Cerca ancora', 'p.searching': 'Cerco…', 'p.add': 'Aggiungi con l’indirizzo', 'p.add.ph': 'Per esempio 192.168.1.50', 'p.add.p': 'Lo trovi nel menu di rete della stampante o sulla pagina di stato che può stampare.', 'p.add.b': 'Aggiungi', 'p.forget': 'Dimentica {n}', 'p.usb': 'Installata su questo PC', 'p.net': 'In rete', 'p.using': 'in uso', 'p.cannot': 'Va prima installata in Windows',
@@ -50,7 +50,7 @@ type Key = keyof typeof it
 const en: Record<Key, string> = {
   'nav.print': 'Print', 'nav.scan': 'Scan', 'nav.settings': 'Settings', 'nav.update': 'Settings, update available',
   'st.searching': 'Looking for you', 'st.ready': 'Ready', 'st.printing': 'Printing', 'st.unreachable': 'Can’t reach it', 'st.attention': 'Needs attention',
-  'st.choose': 'Choose', 'st.none': 'No printer', 'st.sub.searching': 'Looking for printers on your home network', 'st.sub.choose': 'Which printer do you want to use?', 'st.sub.none': 'Let’s find it',
+  'st.turn': 'Your turn', 'st.choose': 'Choose', 'st.none': 'No printer', 'st.sub.searching': 'Looking for printers on your home network', 'st.sub.choose': 'Which printer do you want to use?', 'st.sub.none': 'Let’s find it',
   'r.media-empty': 'Out of paper', 'r.media-jam': 'Paper jam', 'r.cover-open': 'Cover open', 'r.ink-empty': 'Out of ink', 'r.ink-low': 'Ink is running low',
   'r.media-low': 'Paper is low', 'r.waste-full': 'Ink absorber full', 'r.waste-low': 'Ink absorber almost full', 'r.tray-missing': 'Tray missing', 'r.output-full': 'Output blocked',
   'r.paused': 'Paused', 'r.offline': 'Not responding', 'r.busy': 'Busy', 'r.other': 'Needs attention', 'r.stopped': 'It stopped', 'r.not-accepting': 'Not accepting prints',
@@ -73,14 +73,14 @@ const en: Record<Key, string> = {
   'o.sides': 'Two-sided', 'o.one': 'One side', 'o.manual': 'I’ll flip the sheets', 'o.duplex': 'Automatic', 'o.back': 'If the back comes out wrong', 'o.reverse': 'Reverse the sheet order', 'o.rotate': 'Turn the back upside down',
   'mt.stationery': 'Plain', 'mt.photographic': 'Photo', 'mt.photographic-glossy': 'Glossy photo', 'mt.photographic-high-gloss': 'High-gloss photo', 'mt.photographic-matte': 'Matte photo', 'mt.photographic-semi-gloss': 'Semi-gloss photo',
   'mt.photographic-satin': 'Satin photo', 'mt.envelope': 'Envelope', 'mt.stationery-inkjet': 'Inkjet', 'mt.stationery-coated': 'Coated', 'mt.cardstock': 'Card', 'mt.labels': 'Labels', 'mt.auto': 'Automatic', 'mt.transparency': 'Transparency', 'mt.fabric': 'Fabric',
-  'j.queued': 'Queued', 'j.queued.p': 'It starts when the previous print finishes.', 'j.preparing': 'Preparing', 'j.page': 'Page {a} of {b}', 'j.one': 'One page', 'j.cancel': 'Cancel print', 'j.canceling': 'Cancelling…', 'j.canceling.p': 'The printer finishes the sheet it already took.', 'j.paused': 'Paused at page {a} of {b}',
+  'j.queued': 'Queued', 'j.queued.p': 'It starts when the previous print finishes.', 'j.preparing': 'Preparing', 'j.page': 'Page {a} of {b}', 'j.side': 'Side {a} of {b}', 'j.half': 'The fronts are done', 'j.one': 'One page', 'j.cancel': 'Cancel print', 'j.canceling': 'Cancelling…', 'j.canceling.p': 'The printer finishes the sheet it already took.', 'j.paused': 'Paused at page {a} of {b}',
   'j.done': 'Done', 'j.done.1': 'One sheet printed.', 'j.done.n': '{n} sides printed.', 'j.again': 'Print again', 'j.new': 'New file', 'j.canceled': 'Print cancelled', 'j.canceled.0': 'No sheets came out.', 'j.canceled.n': 'Sides printed before cancelling: {n}.', 'j.canceled.u': 'A few sheets may already have come out.', 'j.back': 'Back to the document', 'j.close': 'Close',
   'j.failed': 'The print didn’t work', 'j.retry': 'Try again', 'j.resume': 'Resume from page {n}', 'j.all': 'Print it all again', 'j.ok': 'It all came out', 'j.got': 'I’ve checked', 'j.unsure': 'Did it all come out?',
   'f.unreachable': 'The printer isn’t responding. Nothing was sent, so it’s safe to try again.', 'f.interrupted': 'The printer stopped halfway.', 'f.interrupted.n': 'The printer stopped after {n} of {t} sides.', 'f.canceled-on-printer': 'The print was cancelled on the printer.', 'f.rejected': 'The printer refused the document.', 'f.format': 'The printer doesn’t accept this document. Copy the report from Diagnostics: it helps to fix this.',
   'f.document': 'A page of the document can’t be drawn. The file may be damaged.', 'f.disk': 'There isn’t enough disk space to prepare the print.', 'f.busy': 'The printer stayed busy for too long.', 'f.pages': 'The chosen pages aren’t in the document.', 'f.media': 'The printer didn’t say which paper sizes it supports.',
   'u.connection': 'I lost the printer halfway and don’t know how many sheets came out. Check the tray before printing again.', 'u.app-closed': 'Inko closed while a print was running. Check whether the sheets came out.', 'u.cancel': 'The printer didn’t confirm the cancellation. Check whether it’s still printing.', 'u.lost': 'I can no longer follow this print. Check the sheets that came out.', 'u.internal': 'Something went wrong while printing. Check the sheets that came out.',
-  'flip.t': 'Now flip the sheets', 'flip.1': 'Take all the printed sheets together, without changing their order.', 'flip.2': 'Put them back in the rear tray with the printed side facing the back and the top of the page down.', 'flip.3': 'If paper loads from a drawer: printed side up.', 'flip.b': 'Done, print the back',
-  'q.t': 'Current prints', 'q.open': 'Show current prints', 'q.show': 'Show',
+  'flip.t': 'Now flip the sheets', 'flip.1': 'Take all the printed sheets together, without changing their order.', 'flip.2': 'Put them back in the rear tray with the printed side facing the back and the top of the page down.', 'flip.3': 'If paper loads from a drawer: printed side up.', 'flip.b': 'Print the back',
+  'q.done': '{n}: printed.', 'q.t': 'Current prints', 'q.show': 'Printing now: {n}',
   'x.t': 'Three things to check', 'x.1': 'Is it on?', 'x.1p': 'The light should be steady, not flashing.', 'x.2': 'Is it on the same Wi-Fi?', 'x.2p': 'Computer and printer must use the same home network.', 'x.3': 'Give it a moment', 'x.3p': 'It needs about a minute after being turned on.', 'x.wait': 'I’m still looking. As soon as it’s back, we carry on.', 'x.retry': 'Try again', 'x.other': 'Use another printer',
   'w.search': 'Looking for your printer', 'w.search.p': 'Turn it on and connect it to the same network as this computer.', 'w.choose': 'Which one do you use?', 'w.none': 'No printers found', 'w.none.p': 'Turn the printer on and check it’s on the same Wi-Fi network. A USB printer must already be plugged in.', 'w.again': 'Search again', 'w.ip': 'I have its address',
   'p.t': 'Printers', 'p.ink': 'Ink', 'p.ink.none': 'This printer doesn’t report its ink level.', 'p.ink.unknown': 'level not reported', 'p.low': 'almost empty', 'p.search': 'Search again', 'p.searching': 'Searching…', 'p.add': 'Add by address', 'p.add.ph': 'For example 192.168.1.50', 'p.add.p': 'You’ll find it in the printer’s network menu or on the status page it can print.', 'p.add.b': 'Add', 'p.forget': 'Forget {n}', 'p.usb': 'Installed on this PC', 'p.net': 'On the network', 'p.using': 'in use', 'p.cannot': 'Install it in Windows first',
@@ -97,6 +97,10 @@ const en: Record<Key, string> = {
 
 let lang = $state<'it' | 'en'>('it')
 
+export function language() {
+  return lang
+}
+
 export function setLang(l: 'it' | 'en') {
   if (l !== lang || document.documentElement.lang !== l) {
     lang = l
@@ -110,7 +114,8 @@ export function has(k: string) {
 
 export function t(k: string, p: Record<string, string | number> = {}): string {
   const s = (lang === 'en' ? en : it)[k as Key] ?? (k.startsWith('err.') ? t('err.internal') : k)
-  return s.replace(/\{(\w+)\}/g, (_, n) => String(p[n] ?? ''))
+  // I caratteri invisibili tengono "Wi-Fi" sulla stessa riga.
+  return s.replace('Wi-Fi', 'Wi\u2060-\u2060Fi').replace(/\{(\w+)\}/g, (_, n) => String(p[n] ?? ''))
 }
 
 /** I nomi dei formati arrivano in italiano dal motore. */

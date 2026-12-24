@@ -67,10 +67,9 @@ pub fn parse_media_name(name: &str) -> Option<(i32, i32)> {
     let dims = name.rsplit('_').next()?;
     let (dims, k) = if let Some(i) = dims.find("mm") {
         (&dims[..i], 100.0)
-    } else if let Some(i) = dims.find("in") {
-        (&dims[..i], 2540.0)
     } else {
-        return None;
+        let i = dims.find("in")?;
+        (&dims[..i], 2540.0)
     };
     let (w, h) = dims.split_once('x')?;
     let f = |s: &str| s.parse::<f64>().ok().map(|v| (v * k).round() as i32);

@@ -61,6 +61,8 @@ pub struct Job {
     /// Si può ristampare (il documento è ancora aperto).
     pub can_reprint: bool,
     pub manual_duplex: bool,
+    /// Facciate saltate perché già uscite in una stampa precedente.
+    pub first: u32,
     #[serde(skip)]
     last_move: Option<Instant>,
 }
@@ -69,7 +71,8 @@ impl Job {
     pub fn new(id: u32, title: &str, spec: &Spec) -> Job {
         Job {
             id, title: title.into(), device: spec.device.clone(), phase: Phase::Queued, total: 0, done: 0, progress: 0.0, reasons: vec![],
-            counted: false, can_reprint: true, manual_duplex: spec.options.sides == spool::Sides::Manual, last_move: None,
+            counted: false, can_reprint: true, manual_duplex: spec.options.sides == spool::Sides::Manual,
+            first: spec.skip as u32, last_move: None,
         }
     }
     /// Sta trasferendo dati in questo momento.
@@ -168,7 +171,7 @@ pub fn recover(e: &Engine) {
             e.0.update(|s| {
                 s.jobs.push(Job {
                     id: l.id, title: String::new(), device: l.device, phase: Phase::Uncertain, total: l.total, done: 0, progress: 0.0,
-                    reasons: vec!["app-closed".into()], counted: false, can_reprint: false, manual_duplex: false, last_move: None,
+                    reasons: vec!["app-closed".into()], counted: false, can_reprint: false, manual_duplex: false, first: 0, last_move: None,
                 })
             });
         });
@@ -255,6 +258,10 @@ pub fn run(e: Engine, id: u32, spec: Spec, control: Arc<Control>) {
         c.i.journal().remove(id);
     }
     c.i.update(|s| {
+        // Lo stato va riletto subito: finito il lavoro, "In stampa" non è più vero.
+        if let Some(d) = s.device_mut(&c.device) {
+            d.last_poll = None;
+        }
         if let Some(j) = s.job_mut(id) {
             j.phase = phase;
             j.reasons = reason.map(String::from).into_iter().collect();
